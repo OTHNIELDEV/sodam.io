@@ -7,7 +7,11 @@ import { optionalEnv } from "./env.ts";
  *  - 안전 판정: Claude Opus 5.5 (규칙 기반 1차 필터에 걸린 메시지만 호출 → 비용 상한)
  * 키는 Edge Function 시크릿(ANTHROPIC_API_KEY)에만 존재한다.
  */
-const client = new Anthropic();
+let client: Anthropic | null = null;
+/** 시크릿 미설정 상태에서도 함수가 부팅되도록 첫 호출 때 생성 */
+function anthropic(): Anthropic {
+  return (client ??= new Anthropic());
+}
 
 export const TRANSLATE_MODEL = optionalEnv("SODAM_TRANSLATE_MODEL", "claude-haiku-5-5");
 export const SAFETY_MODEL = optionalEnv("SODAM_SAFETY_MODEL", "claude-opus-5-5");
@@ -53,7 +57,7 @@ export async function translateMessage(
   targetLang: string,
 ): Promise<TranslationResult | null> {
   const target = LANGUAGE_NAMES[targetLang] ?? targetLang;
-  const response = await client.messages.create({
+  const response = await anthropic().messages.create({
     model: TRANSLATE_MODEL,
     max_tokens: 8000,
     system: TRANSLATION_SYSTEM,
@@ -117,7 +121,7 @@ export async function classifySafety(
   latest: string,
   context: string[],
 ): Promise<SafetyVerdict> {
-  const response = await client.beta.messages.create({
+  const response = await anthropic().beta.messages.create({
     model: SAFETY_MODEL,
     max_tokens: 4000,
     // 안전 분류기 거절 시 서버 측에서 다른 모델로 재시도

@@ -19,7 +19,7 @@
 
 1. 앱이 `messages`에 INSERT → RLS `can_send_in_conversation()`이 참여자·매치 유지·상호 차단 없음·본인 계정 활성을 확인
 2. Realtime이 원문을 상대에게 즉시 전달 (번역을 기다리지 않음)
-3. Database Webhook → `translate-message`
+3. `messages` INSERT 트리거 → `pg_net` 비동기 호출 → `translate-message` (URL·공유 비밀은 Vault, `20261203000300_wiring.sql`)
    - 수신자 모국어 ≠ 발신자 모국어이고 수신자가 번역을 켰으면 `consume_translation_quota()` (무료 하루 30회, 원자적) 후 Haiku 번역
    - 1차 규칙 필터(한·베·영 송금/외부 메신저/성적 강요 패턴)에 걸린 메시지만 Opus 안전 판정
 4. 번역문 → `message_translations` → Realtime → 말풍선 아래 표시
