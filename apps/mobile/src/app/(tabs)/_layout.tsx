@@ -22,6 +22,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.inkMuted,
         tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("tabs.today"), tabBarIcon: icon({ ios: "sun.max", android: "wb_sunny", web: "wb_sunny" }) }} />

@@ -35,3 +35,9 @@ export async function hmacHex(key: string, message: string): Promise<string> {
   const sig = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(message));
   return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
 }
+
+/** Postgres public.bio_hash() 와 같은 값: SHA-256(UTF-8) hex */
+export async function sha256Hex(text: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}

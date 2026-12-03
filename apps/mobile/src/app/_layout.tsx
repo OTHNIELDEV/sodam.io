@@ -46,10 +46,8 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={ready}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen
-          name="chat/[id]"
-          options={{ headerShown: true, headerTintColor: colors.primary, headerStyle: { backgroundColor: colors.cream } }}
-        />
+        {/* 대화방은 자체 헤더(상대 · 현지 시각 · 번역 토글 · 신고)를 그린다 */}
+        <Stack.Screen name="chat/[id]" />
       </Stack.Protected>
     </Stack>
   );

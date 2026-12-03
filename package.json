@@ -16,7 +16,7 @@
     "db:reset": "supabase db reset",
     "db:types": "supabase gen types typescript --local --schema public > packages/shared/src/database.types.ts",
     "test:db": "bash supabase/tests/run.sh",
-    "check:functions": "deno check supabase/functions/*/index.ts && deno lint supabase/functions"
+    "check:functions": "cd supabase/functions && deno check --frozen */index.ts && deno lint"
   },
   "devDependencies": {
     "turbo": "^2.11.13"

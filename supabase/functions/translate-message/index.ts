@@ -1,6 +1,6 @@
 /**
- * translate-message — messages INSERT 에 연결된 Database Webhook 이 호출
- *   (Dashboard → Database → Webhooks → messages / INSERT → 이 함수, 헤더 x-webhook-secret)
+ * translate-message — messages INSERT(text) 트리거가 pg_net 으로 호출 (20261203000300_wiring.sql)
+ *   헤더 x-webhook-secret = Vault 'sodam_db_webhook_secret' = 시크릿 DB_WEBHOOK_SECRET
  *
  * 제안서 7장 '메시지 전송 흐름' 3~5단계:
  *   3. 번역과 안전 검사를 병렬 호출

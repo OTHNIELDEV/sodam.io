@@ -58,6 +58,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
-      - run: deno check supabase/functions/*/index.ts
-      - run: deno lint supabase/functions
+          deno-version: v2.9.x
+      # deno.json·deno.lock 은 supabase/functions 에 있다. 저장소 루트에서 실행하면 설정을 못 찾아
+      # import map 이 빠진 채 검사된다. --frozen: 잠금 파일과 다른 의존성이 풀리면 실패
+      - run: deno check --frozen */index.ts
+        working-directory: supabase/functions
+      - run: deno lint
+        working-directory: supabase/functions

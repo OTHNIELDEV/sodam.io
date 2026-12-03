@@ -379,4 +379,55 @@ do $$ begin
   raise notice 'ok: photos forced pending, own R2 path only';
 end $$;
 
+-- ---------------------------------------------------------------- 소개 번역: 프로필과 같은 열람 권한, 쓰기는 서버만
+update public.profiles set bio = 'Chào bạn!' where user_id in ('22222222-2222-2222-2222-222222222222', '44444444-4444-4444-4444-444444444444');
+insert into public.profile_bio_translations (user_id, target_lang, bio, source_lang, source_hash, model)
+select user_id, 'ko', '안녕하세요!', 'vi', public.bio_hash(bio), 'test' from public.profiles
+where user_id in ('22222222-2222-2222-2222-222222222222', '44444444-4444-4444-4444-444444444444');
+do $$
+declare n int;
+begin
+  set local role authenticated;
+  -- 민준: 4번은 보이고, 자신을 차단한 2번(Linh)의 번역은 안 보임
+  perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+  select count(*) into n from public.profile_bio_translations;
+  if n <> 1 then raise exception 'FAIL: verified user sees % bio translations (expected 1)', n; end if;
+  begin
+    insert into public.profile_bio_translations (user_id, target_lang, bio, source_hash, model)
+    values ('11111111-1111-1111-1111-111111111111', 'vi', 'fake', 'x', 'client');
+    raise exception 'FAIL: client wrote a bio translation';
+  exception when insufficient_privilege then null;
+  end;
+  -- 미인증 사용자는 아무 번역도 못 봄
+  perform set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', true);
+  select count(*) into n from public.profile_bio_translations;
+  if n <> 0 then raise exception 'FAIL: unverified user sees % bio translations', n; end if;
+  raise notice 'ok: bio translations follow profile visibility, server-only writes';
+end $$;
+
+-- ---------------------------------------------------------------- 소개 수정 상한: 본인 하루 10번, 같은 내용·다른 칸·서버 수정은 제외
+do $$
+declare i int;
+begin
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444', true);
+  for i in 1..10 loop
+    update public.profiles set bio = 'bio v' || i where user_id = '44444444-4444-4444-4444-444444444444';
+  end loop;
+  update public.profiles set bio = 'bio v10' where user_id = '44444444-4444-4444-4444-444444444444';   -- 같은 내용
+  update public.profiles set nickname = 'Third2' where user_id = '44444444-4444-4444-4444-444444444444'; -- 다른 칸
+  begin
+    update public.profiles set bio = 'bio v11' where user_id = '44444444-4444-4444-4444-444444444444';
+    raise exception 'FAIL: 11th bio edit allowed';
+  exception when sqlstate 'P0429' then null;
+  end;
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+  update public.profiles set bio = null where user_id = '44444444-4444-4444-4444-444444444444';  -- 운영자 수정은 허용
+  if (select count from public.bio_edit_usage where user_id = '44444444-4444-4444-4444-444444444444') <> 10 then
+    raise exception 'FAIL: bio edit usage miscounted';
+  end if;
+  raise notice 'ok: bio edits capped at 10/day for the owner, server edits exempt';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'
