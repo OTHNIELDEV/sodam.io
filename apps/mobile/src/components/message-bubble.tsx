@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
   theirsWrap: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, maxWidth: "86%", marginVertical: 5 },
   bubble: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18 },
   mine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: colors.surface, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.line, gap: space.sm },
+  theirs: { backgroundColor: colors.bubbleTheirs, borderBottomLeftRadius: 6, gap: space.sm },
   text: { fontSize: 15, lineHeight: 22, color: colors.ink },
   translation: { gap: 3, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.dashed },
   trLabel: { flexDirection: "row", alignItems: "center", gap: 4 },

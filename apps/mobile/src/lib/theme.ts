@@ -14,6 +14,7 @@ export const colors = {
   noteInk: "#5C2A0E",
   sand: "#F1EADC", // 보조 칩·날짜 구분
   sandSoft: "#F4EEE2", // 덜 중요한 목록 행
+  bubbleTheirs: "#F3F1EC", // 흰 대화방 위 상대 말풍선
   dashed: "#D8CDB8",
   warningLine: "#F4C38F",
   onPrimaryMuted: "#CFE0D9", // 딥그린 위 보조 글자
