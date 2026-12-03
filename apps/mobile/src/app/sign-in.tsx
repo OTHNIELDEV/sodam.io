@@ -27,6 +27,7 @@ export default function SignIn() {
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [testError, setTestError] = useState<string | null>(null);
 
   async function sendCode() {
     setBusy(true);
@@ -39,9 +40,11 @@ export default function SignIn() {
   async function testLogin(testEmail: string) {
     if (!TEST_PASSWORD) return;
     setBusy(true);
+    setTestError(null);
     const { error } = await supabase.auth.signInWithPassword({ email: testEmail, password: TEST_PASSWORD });
     setBusy(false);
-    if (error) Alert.alert(error.message);
+    // 웹에서는 Alert 가 보이지 않으므로 화면에 직접 표시
+    if (error) setTestError(error.message);
   }
 
   async function verify() {
@@ -57,42 +60,48 @@ export default function SignIn() {
       <View style={{ marginTop: 60, gap: space.lg }}>
         <Text style={[type.h1, { fontSize: 30 }]}>소담 · SODAM</Text>
         <Text style={[type.body, { color: colors.inkMuted }]}>{t("auth.title")}</Text>
-        <TextInput
-          style={styles.input}
-          placeholder={t("auth.email")}
-          autoCapitalize="none"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={email}
-          onChangeText={setEmail}
-          editable={!sent}
-        />
-        {sent ? (
-          <>
-            <TextInput
-              style={styles.input}
-              placeholder={t("auth.code")}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              maxLength={6}
-              value={code}
-              onChangeText={setCode}
-            />
-            <Button label={t("auth.verify")} onPress={verify} loading={busy} disabled={code.length !== 6} />
-          </>
-        ) : (
-          <Button label={t("auth.sendCode")} onPress={sendCode} loading={busy} disabled={!email.includes("@")} />
-        )}
         {TEST_PASSWORD ? (
+          // 테스트 빌드: 테스트 DB 에는 본인인증·메일 설정이 없어 이메일 가입이 끝까지 가지 않는다 → 테스트 계정만 보여 준다
           <View style={styles.test}>
             <Text style={styles.testTitle}>{t("auth.testAccounts")}</Text>
+            <Text style={styles.testNote}>{t("auth.testOnly")}</Text>
             <View style={styles.testGrid}>
               {TEST_ACCOUNTS.map((a) => (
                 <Button key={a.email} label={a.label} variant="outline" size="sm" onPress={() => testLogin(a.email)} disabled={busy} />
               ))}
             </View>
+            {testError ? <Text style={styles.testError}>{testError}</Text> : null}
           </View>
-        ) : null}
+        ) : (
+          <>
+            <TextInput
+              style={styles.input}
+              placeholder={t("auth.email")}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+              value={email}
+              onChangeText={setEmail}
+              editable={!sent}
+            />
+            {sent ? (
+              <>
+                <TextInput
+                  style={styles.input}
+                  placeholder={t("auth.code")}
+                  keyboardType="number-pad"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  value={code}
+                  onChangeText={setCode}
+                />
+                <Button label={t("auth.verify")} onPress={verify} loading={busy} disabled={code.length !== 6} />
+              </>
+            ) : (
+              <Button label={t("auth.sendCode")} onPress={sendCode} loading={busy} disabled={!email.includes("@")} />
+            )}
+          </>
+        )}
       </View>
     </Screen>
   );
@@ -102,6 +111,8 @@ const styles = StyleSheet.create({
   test: { marginTop: space.lg, gap: space.sm, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: colors.dashed },
   testTitle: { fontSize: 12, fontWeight: "700", color: colors.inkMuted },
   testGrid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
+  testNote: { fontSize: 12, lineHeight: 18, color: colors.inkMuted },
+  testError: { fontSize: 12, color: colors.danger },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
