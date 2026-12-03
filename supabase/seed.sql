@@ -109,6 +109,19 @@ from (values
 ) as t (user_id, target_lang, source_lang, bio)
 join public.profiles p on p.user_id = t.user_id;
 
+-- ---------------------------------------------------------------- 프로필 사진
+-- 파일은 supabase/seed-media/photo/<user_id>/1.jpg (모두 AI 로 만든 가상 인물. 실제 사람 아님).
+-- supabase start 때 config.toml [storage.buckets.media] 가 비공개 버킷 media 에 같은 키로 올린다.
+-- 앱은 media-read-url 함수로 서명 URL 을 받아 표시한다. 시드라 검수(moderation)는 통과 상태로 넣는다.
+insert into public.photos (user_id, r2_key, position, moderation_status)
+select s.id, 'photo/' || s.id || '/1.jpg', 0, 'approved'
+from (values
+  ('a0000000-0000-4000-8000-000000000001'::uuid), ('a0000000-0000-4000-8000-000000000002'::uuid),
+  ('a0000000-0000-4000-8000-000000000003'::uuid), ('a0000000-0000-4000-8000-000000000004'::uuid),
+  ('a0000000-0000-4000-8000-000000000005'::uuid), ('a0000000-0000-4000-8000-000000000006'::uuid),
+  ('a0000000-0000-4000-8000-000000000007'::uuid)
+) as s(id);
+
 -- ---------------------------------------------------------------- 요금제·아이템
 -- Linh: Plus (받은 좋아요 목록·읽음 표시·번역 무제한). 민준은 Free 로 두어 두 화면 차이를 비교한다.
 insert into public.subscriptions (user_id, store, product_id, plan, original_tx_id, status, expires_at)

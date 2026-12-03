@@ -82,6 +82,21 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 
 키 없이도 소개 번역 화면은 보인다(시드에 번역을 미리 넣어 둠). 메시지 번역과 새로 저장한 소개의 번역만 `ANTHROPIC_API_KEY` 가 필요하다. 함수를 나중에 켰다면 Studio SQL 에서 `select public.backfill_bio_translations();` 로 빠진 소개 번역을 다시 요청한다.
 
+**프로필 사진**: 시드 7명은 `supabase/seed-media/photo/<user_id>/1.jpg` (AI 생성 가상 인물)를 쓴다. `supabase start` 가 비공개 버킷 `media` 에 올리고, 앱은 `media-read-url` 함수가 RLS 로 거른 서명 URL(1시간)만 받는다. 운영은 `R2_*` 비밀이 있으면 같은 키로 R2 에 서명한다. 운영 DB 에는 테스트 계정·사진을 넣지 않는다.
+
+## 웹 테스트 빌드 (Supabase 브랜치)
+
+운영 DB 와 분리된 Supabase 브랜치(`web-test`)에 시드를 넣고, Expo 웹 빌드를 별도 Vercel 프로젝트로 띄운다. 빌드 설정은 `apps/mobile/vercel.json`.
+
+| Vercel 환경변수 | 값 |
+| --- | --- |
+| `EXPO_PUBLIC_SUPABASE_URL` · `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 브랜치의 API URL · publishable key |
+| `EXPO_PUBLIC_TEST_PASSWORD` | 브랜치 테스트 계정 비밀번호. **있을 때만** 로그인 화면에 테스트 계정 버튼이 생긴다. 운영 빌드에는 넣지 않는다 (번들에 그대로 들어감) |
+
+- 브랜치는 시간당 과금되므로 테스트가 끝나면 Supabase 대시보드 → Branches 에서 삭제한다
+- 브랜치에는 번역 비밀(Vault·`ANTHROPIC_API_KEY`)이 없어 새 메시지는 번역되지 않는다. 시드 대화(민준 ↔ Minh Anh)에는 번역을 미리 넣어 두었다
+- 새로 만든 DB(브랜치·재구축)는 기본 권한이 없으므로 테이블 권한은 `20261204000200_explicit_grants.sql` 이 명시적으로 준다
+
 ## 검증 명령
 
 | 명령 | 내용 |

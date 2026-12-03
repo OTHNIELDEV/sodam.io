@@ -1,6 +1,7 @@
 import type { Session } from "@supabase/supabase-js";
 import type { Tables } from "@sodam/shared";
 import { createContext, useCallback, useContext, useEffect, useState, type PropsWithChildren } from "react";
+import { clearPhotoCache } from "./photos";
 import { supabase } from "./supabase";
 
 type AccountState = {
@@ -39,7 +40,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => load(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      // 다른 계정의 사진 서명 URL 이 남지 않게
+      if (event === "SIGNED_OUT" || event === "SIGNED_IN") clearPhotoCache();
       load(s);
     });
     return () => sub.subscription.unsubscribe();

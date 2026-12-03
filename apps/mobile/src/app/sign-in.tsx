@@ -5,6 +5,22 @@ import { t } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, space, type } from "@/lib/theme";
 
+/**
+ * 테스트 빌드 전용 바로 로그인 (웹 테스트 · 테스트 브랜치 DB).
+ * EXPO_PUBLIC_TEST_PASSWORD 가 있는 빌드에서만 보인다. 운영 빌드에는 이 값을 넣지 않는다.
+ * 계정은 supabase/seed.sql 의 @sodam.test 계정과 같다.
+ */
+const TEST_PASSWORD = process.env.EXPO_PUBLIC_TEST_PASSWORD;
+const TEST_ACCOUNTS = [
+  { email: "minjun@sodam.test", label: "민준 · KR" },
+  { email: "linh@sodam.test", label: "Linh · VN" },
+  { email: "thao@sodam.test", label: "Thảo · VN" },
+  { email: "minhanh@sodam.test", label: "Minh Anh · VN" },
+  { email: "quang@sodam.test", label: "Quang · VN" },
+  { email: "seoyeon@sodam.test", label: "서연 · KR" },
+  { email: "jihoon@sodam.test", label: "지훈 · KR" },
+];
+
 /** 로그인은 이메일 OTP (전화번호 OTP 는 SMS 사업자 연결 후). 성인·실명 확인은 다음 단계의 본인인증이 담당 */
 export default function SignIn() {
   const [email, setEmail] = useState("");
@@ -18,6 +34,14 @@ export default function SignIn() {
     setBusy(false);
     if (error) return Alert.alert(error.message);
     setSent(true);
+  }
+
+  async function testLogin(testEmail: string) {
+    if (!TEST_PASSWORD) return;
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithPassword({ email: testEmail, password: TEST_PASSWORD });
+    setBusy(false);
+    if (error) Alert.alert(error.message);
   }
 
   async function verify() {
@@ -59,12 +83,25 @@ export default function SignIn() {
         ) : (
           <Button label={t("auth.sendCode")} onPress={sendCode} loading={busy} disabled={!email.includes("@")} />
         )}
+        {TEST_PASSWORD ? (
+          <View style={styles.test}>
+            <Text style={styles.testTitle}>{t("auth.testAccounts")}</Text>
+            <View style={styles.testGrid}>
+              {TEST_ACCOUNTS.map((a) => (
+                <Button key={a.email} label={a.label} variant="outline" size="sm" onPress={() => testLogin(a.email)} disabled={busy} />
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  test: { marginTop: space.lg, gap: space.sm, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderStyle: "dashed", borderColor: colors.dashed },
+  testTitle: { fontSize: 12, fontWeight: "700", color: colors.inkMuted },
+  testGrid: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   input: {
     backgroundColor: colors.surface,
     borderWidth: 1,

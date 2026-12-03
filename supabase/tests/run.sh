@@ -21,3 +21,9 @@ createdb "$SEED_DB"
 for f in migrations/*.sql; do "${PSQL[@]}" -d "$SEED_DB" -f "$f"; done
 "${PSQL[@]}" -d "$SEED_DB" -f seed.sql 2>&1 | filter
 "${PSQL[@]}" -d "$SEED_DB" -f tests/seed_check.sql 2>&1 | filter
+# 시드 사진 행이 가리키는 파일이 seed-media 에 모두 있는지
+missing=0
+while read -r key; do
+  [ -f "seed-media/$key" ] || { echo "FAIL: seed photo file missing: seed-media/$key"; missing=1; }
+done < <("${PSQL[@]}" -d "$SEED_DB" -Atc "select r2_key from public.photos order by r2_key")
+[ "$missing" = 0 ] && echo "ok: every seed photo row has a file in seed-media" || exit 1

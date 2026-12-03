@@ -1,10 +1,12 @@
 import { CHAT_LANGUAGES, INTENT_LABELS, type ChatLanguage, type Intent, type Tables } from "@sodam/shared";
+import { Image } from "expo-image";
 import { useState, type ReactNode } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar, initialOf, toneFor } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { Pill, VerifiedBadge } from "@/components/ui";
-import { countryName, locale, t } from "@/lib/i18n";
+import { countryName, locale, t, tf } from "@/lib/i18n";
+import { usePhotos } from "@/lib/photos";
 import { useBioTranslation } from "@/lib/queries";
 import { useAccount } from "@/lib/session";
 import { colors, radius, space, type } from "@/lib/theme";
@@ -27,27 +29,52 @@ function languageLine(p: PublicProfile): string {
 
 /**
  * 오늘의 추천·탐색에서 쓰는 큰 카드 (디자인 캔버스 '① 오늘의 추천').
- * 사진은 검수(moderation) 통과분만 공개되므로, 공개 사진이 없을 때는 모노그램 바탕을 보여 준다.
+ * 사진은 검수(moderation) 통과분만 공개되므로, 볼 수 있는 사진이 없을 때는 모노그램 바탕을 보여 준다.
+ * 사진이 여러 장이면 눌러서 넘긴다.
  * viewerInterests 를 주면 공통 관심사를 살구색으로 강조한다.
  */
 export function ProfileCard({ profile, viewerInterests = [], children }: { profile: PublicProfile; viewerInterests?: string[]; children?: ReactNode }) {
   const shared = new Set(viewerInterests.map((i) => i.toLowerCase()));
+  const loaded = usePhotos(profile.user_id);
+  const photos = loaded ?? [];
+  const [shown, setShown] = useState({ id: profile.user_id, i: 0 });
+  const index = shown.id === profile.user_id && shown.i < photos.length ? shown.i : 0;
+  const photo = photos[index];
   return (
     <View style={styles.card}>
       <View style={[styles.hero, { backgroundColor: toneFor(profile.user_id) }]}>
-        {[180, 280, 380].map((d, i) => (
-          <View
-            key={d}
-            style={[styles.ring, { width: d, height: d, borderRadius: d / 2, right: 60 - d / 2, bottom: 40 - d / 2, opacity: 0.16 - i * 0.04 }]}
-          />
-        ))}
-        <View style={styles.heroTop}>
+        {photo ? (
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            disabled={photos.length < 2}
+            onPress={() => setShown({ id: profile.user_id, i: (index + 1) % photos.length })}
+            accessibilityRole="imagebutton"
+            accessibilityLabel={tf("profile.photoOf", { name: profile.nickname, n: index + 1, total: photos.length })}
+          >
+            <Image source={{ uri: photo }} contentFit="cover" contentPosition="top" transition={150} style={StyleSheet.absoluteFill} />
+          </Pressable>
+        ) : (
+          <>
+            {[180, 280, 380].map((d, i) => (
+              <View
+                key={d}
+                style={[styles.ring, { width: d, height: d, borderRadius: d / 2, right: 60 - d / 2, bottom: 40 - d / 2, opacity: 0.16 - i * 0.04 }]}
+              />
+            ))}
+            <Text style={styles.initial} accessibilityElementsHidden importantForAccessibility="no">
+              {initialOf(profile.nickname)}
+            </Text>
+          </>
+        )}
+        <View style={styles.heroTop} pointerEvents="none">
           <VerifiedBadge label={t("profile.verified")} onDark />
         </View>
-        <Text style={styles.initial} accessibilityElementsHidden importantForAccessibility="no">
-          {initialOf(profile.nickname)}
-        </Text>
-        <Text style={styles.photoNote}>{t("profile.noPhoto")}</Text>
+        {/* 불러오는 중에는 '검수 중'으로 오해하지 않게 표시를 비워 둔다 */}
+        {loaded ? (
+          <Text style={styles.photoNote} pointerEvents="none">
+            {photo ? tf("profile.photoCount", { n: index + 1, total: photos.length }) : t("profile.noPhoto")}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.body}>
