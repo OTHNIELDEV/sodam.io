@@ -24,7 +24,7 @@ supabase/
   migrations/ 스키마 · RLS · 추천 배치 · 수익 원칙
   functions/  Edge Functions (Deno): 번역·안전, 본인확인, R2 업로드, RevenueCat 웹훅
   seed.sql    로컬 테스트 계정 7명 (민준 KR·Free / Linh VN·Plus 외) + 오늘의 추천 + 번역된 소개
-  tests/      로컬 Postgres 로 돌리는 RLS 스모크 테스트 (22개) + 시드 검사 (3개)
+  tests/      로컬 Postgres 로 돌리는 RLS 스모크 테스트 (23개) + 시드 검사 (3개)
 docs/ARCHITECTURE.md  설계 결정과 보류 항목
 ```
 
@@ -88,7 +88,7 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 | --- | --- |
 | `pnpm typecheck` | shared · web · mobile 타입 검사 (Turborepo) |
 | `pnpm lint` | ESLint (web: next, mobile: expo) |
-| `pnpm test:db` | 마이그레이션 적용 → RLS·트리거·과금 원칙 22개 시나리오 + 시드 적용 후 두 계정 화면 조건·번역 트리거 3개 검사 (PG 환경변수 사용) |
+| `pnpm test:db` | 마이그레이션 적용 → RLS·트리거·과금 원칙 23개 시나리오 + 시드 적용 후 두 계정 화면 조건·번역 트리거 3개 검사 (PG 환경변수 사용) |
 | `pnpm check:functions` | Edge Functions `deno check` + `deno lint` |
 
 CI(`.github/workflows/ci.yml`)가 위 네 가지와 웹 빌드, Expo iOS·Android 번들을 PR마다 실행합니다.
@@ -99,7 +99,7 @@ CI(`.github/workflows/ci.yml`)가 위 네 가지와 웹 빌드, Expo iOS·Androi
 | --- | --- | --- |
 | 랜딩 (Vercel `othnieldevs/sodam`) | https://sodam-pink.vercel.app — 루트 `apps/web`, Node 22, 함수 리전 `icn1`(서울) | 배포·사전 신청 실제 저장 확인 |
 | 배포 브랜치 | `claude/quirky-rubin-qbtkpi` (현재 저장소 유일 브랜치 → 프로덕션) | push 시 자동 배포 |
-| Supabase (`sodam`, ap-northeast-2) | `https://bnovbebyttlfaorstyfz.supabase.co` | 마이그레이션 6개 적용(소개 번역 포함). Security Advisor: anon 노출 0건, RLS 평가용 헬퍼 10건만 로그인 사용자에게 의도적 허용 |
+| Supabase (`sodam`, ap-northeast-2) | `https://bnovbebyttlfaorstyfz.supabase.co` | 마이그레이션 7개 적용(소개 번역·소개 수정 상한 포함). Security Advisor: anon 노출 0건, RLS 평가용 헬퍼 10건만 로그인 사용자에게 의도적 허용 |
 | Edge Functions | `translate-message`·`translate-bio`·`revenuecat-webhook`(JWT 검증 끔, 자체 비밀 검증) / `verify-identity`·`media-upload-url`(JWT 검증) | 배포됨, **시크릿 입력 대기** |
 | 메시지 → 번역 | `messages` INSERT 트리거 → `pg_net` → `translate-message` (URL·비밀은 Vault) | 연결됨 |
 | 소개 → 번역 | `profiles.bio` 저장 트리거 → `pg_net` → `translate-bio` → `profile_bio_translations` (ko·vi·en) | 연결됨 (2026-12-03 적용·배포, 백필 대상 0건). 시크릿 입력 후 동작 |

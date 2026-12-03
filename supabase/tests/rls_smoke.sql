@@ -405,4 +405,29 @@ begin
   raise notice 'ok: bio translations follow profile visibility, server-only writes';
 end $$;
 
+-- ---------------------------------------------------------------- 소개 수정 상한: 본인 하루 10번, 같은 내용·다른 칸·서버 수정은 제외
+do $$
+declare i int;
+begin
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', '44444444-4444-4444-4444-444444444444', true);
+  for i in 1..10 loop
+    update public.profiles set bio = 'bio v' || i where user_id = '44444444-4444-4444-4444-444444444444';
+  end loop;
+  update public.profiles set bio = 'bio v10' where user_id = '44444444-4444-4444-4444-444444444444';   -- 같은 내용
+  update public.profiles set nickname = 'Third2' where user_id = '44444444-4444-4444-4444-444444444444'; -- 다른 칸
+  begin
+    update public.profiles set bio = 'bio v11' where user_id = '44444444-4444-4444-4444-444444444444';
+    raise exception 'FAIL: 11th bio edit allowed';
+  exception when sqlstate 'P0429' then null;
+  end;
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+  update public.profiles set bio = null where user_id = '44444444-4444-4444-4444-444444444444';  -- 운영자 수정은 허용
+  if (select count from public.bio_edit_usage where user_id = '44444444-4444-4444-4444-444444444444') <> 10 then
+    raise exception 'FAIL: bio edit usage miscounted';
+  end if;
+  raise notice 'ok: bio edits capped at 10/day for the owner, server edits exempt';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'
