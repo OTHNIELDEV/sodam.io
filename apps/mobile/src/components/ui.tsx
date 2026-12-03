@@ -21,10 +21,12 @@ type ScreenProps = PropsWithChildren<{
   eyebrow?: string;
   subtitle?: string;
   right?: ReactNode;
+  /** 화면 바탕색. 기본은 크림, 대화 화면은 흰색 */
+  background?: string;
 }>;
 
 /** 탭 화면 공통 틀: (작은 머리글) · 제목 · 부제 · 오른쪽 요소 */
-export function Screen({ children, scroll = true, title, eyebrow, subtitle, right }: ScreenProps) {
+export function Screen({ children, scroll = true, title, eyebrow, subtitle, right, background }: ScreenProps) {
   const body = (
     <>
       {title ? (
@@ -43,7 +45,7 @@ export function Screen({ children, scroll = true, title, eyebrow, subtitle, righ
     </>
   );
   return (
-    <SafeAreaView style={styles.screen} edges={["top", "left", "right"]}>
+    <SafeAreaView style={[styles.screen, background ? { backgroundColor: background } : null]} edges={["top", "left", "right"]}>
       {scroll ? <ScrollView contentContainerStyle={styles.content}>{body}</ScrollView> : <View style={[styles.content, { flex: 1 }]}>{body}</View>}
     </SafeAreaView>
   );
