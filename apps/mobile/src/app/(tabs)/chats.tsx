@@ -82,7 +82,7 @@ export default function Chats() {
   useFocusEffect(useCallback(() => void load(), [load]));
 
   return (
-    <Screen title={t("chats.title")} subtitle={t("chats.sub")}>
+    <Screen title={t("chats.title")} subtitle={t("chats.sub")} background={colors.surface}>
       {rows && rows.length === 0 ? (
         <View style={styles.empty}>
           <Text style={type.h3}>{t("chats.emptyTitle")}</Text>

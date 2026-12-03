@@ -181,7 +181,7 @@ export default function ChatRoom() {
     !quotaOut && !m.translation && m.source_lang !== myLang && now - new Date(m.created_at).getTime() < PENDING_MS;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.cream }} edges={["top", "bottom"]}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.surface }} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <IconButton icon="back" label={t("chat.back")} variant="plain" onPress={() => (router.canGoBack() ? router.back() : router.replace("/chats"))} />
         <Avatar seed={partner.id || id} name={partner.name || "?"} size={40} />
