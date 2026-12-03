@@ -1,0 +1,53 @@
+# Supabase CLI 로컬 개발 설정 (`supabase start`). 원격 프로젝트 설정은 대시보드가 기준.
+project_id = "sodam"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["sodam://auth-callback", "exp://127.0.0.1:8081/--/auth-callback"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+enable_confirmations = false
+otp_length = 6
+
+[auth.sms]
+# 한국 휴대폰 OTP 로그인은 SMS 사업자 연결 후 활성화 (본인확인과는 별개)
+enable_signup = false
+
+# 웹훅으로 호출되는 함수는 Supabase JWT 대신 공유 비밀로 인증
+[functions.translate-message]
+verify_jwt = false
+
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+[functions.verify-identity]
+verify_jwt = true
+
+[functions.media-upload-url]
+verify_jwt = true
