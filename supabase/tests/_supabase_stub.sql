@@ -13,7 +13,7 @@ create or replace function auth.uid() returns uuid language sql stable as $$
 $$;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- 테이블·시퀀스 기본 권한은 일부러 주지 않는다: 새 Supabase DB(브랜치 등)처럼
+-- 마이그레이션이 명시한 권한만으로 동작하는지 확인한다 (20261204000200_explicit_grants.sql)
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
 create publication supabase_realtime;

@@ -96,4 +96,20 @@ begin
   raise notice 'ok: bio edit clears + re-requests translation, stale results dropped, backfill idempotent';
 end $$;
 
+-- 4) 시드 사진: 7명 모두 검수 통과 사진 1장, 상대(인증·미차단)에게 보임, 차단하면 안 보임
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000001';
+do $$
+declare n int;
+begin
+  select count(*) into n from public.photos where r2_key like 'photo/a0000000-%/1.jpg';
+  if n <> 7 then raise exception 'FAIL: 민준 should see 7 seed photos (own + 6), got %', n; end if;
+  insert into public.blocks (blocker_id, blocked_id) values ('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000003');
+  select count(*) into n from public.photos where user_id = 'a0000000-0000-4000-8000-000000000003';
+  if n <> 0 then raise exception 'FAIL: blocked user photo still visible'; end if;
+  raise notice 'ok: seed photos visible to verified viewers, hidden after block';
+end $$;
+rollback;
+
 \echo 'SEED CHECK PASSED'

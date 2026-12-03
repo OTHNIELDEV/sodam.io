@@ -63,3 +63,14 @@ verify_jwt = true
 
 [functions.media-upload-url]
 verify_jwt = true
+
+[functions.media-read-url]
+verify_jwt = true
+
+# 로컬·테스트용 사진 저장소. 운영은 R2 (R2_BUCKET 비밀이 있으면 Edge Function 이 R2 를 쓴다)
+# supabase start 때 supabase/seed-media 의 파일이 같은 경로 키로 올라간다 (예: photo/<user_id>/1.jpg)
+[storage.buckets.media]
+public = false
+file_size_limit = "10MiB"
+allowed_mime_types = ["image/jpeg", "image/png", "image/webp", "image/heic"]
+objects_path = "./seed-media"
