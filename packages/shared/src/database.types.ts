@@ -509,6 +509,45 @@ export type Database = {
           },
         ];
       };
+      profile_bio_translations: {
+        Row: {
+          bio: string;
+          created_at: string;
+          model: string;
+          source_hash: string;
+          source_lang: string | null;
+          target_lang: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bio: string;
+          created_at?: string;
+          model: string;
+          source_hash: string;
+          source_lang?: string | null;
+          target_lang: string;
+          user_id: string;
+        };
+        Update: {
+          bio?: string;
+          created_at?: string;
+          model?: string;
+          source_hash?: string;
+          source_lang?: string | null;
+          target_lang?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profile_bio_translations_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["user_id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           ai_assist_enabled: boolean;

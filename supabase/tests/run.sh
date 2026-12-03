@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
-# 로컬 Postgres(+pgvector)에 임시 DB를 만들어 마이그레이션 → RLS 스모크 테스트를 실행한다.
+# 로컬 Postgres(+pgvector)에 임시 DB를 만들어 검사한다.
+#   1) 마이그레이션 → RLS 스모크 테스트
+#   2) 마이그레이션 → seed.sql → 시드 검사 (GoTrue·Vault·pg_net 스텁 사용)
 # 사용: bash supabase/tests/run.sh   (PGHOST/PGUSER 등 표준 libpq 환경변수 사용)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DB="sodam_test_$$"
+SEED_DB="sodam_seed_$$"
 PSQL=(psql -v ON_ERROR_STOP=1 -q -X)
+trap 'dropdb --if-exists "$DB"; dropdb --if-exists "$SEED_DB"' EXIT
+filter() { sed 's/^psql:[^ ]* NOTICE:  /  /'; }
+
 createdb "$DB"
-trap 'dropdb --if-exists "$DB"' EXIT
 "${PSQL[@]}" -d "$DB" -f tests/_supabase_stub.sql
 for f in migrations/*.sql; do "${PSQL[@]}" -d "$DB" -f "$f"; done
-"${PSQL[@]}" -d "$DB" -f tests/rls_smoke.sql 2>&1 | sed 's/^psql:[^ ]* NOTICE:  /  /'
+"${PSQL[@]}" -d "$DB" -f tests/rls_smoke.sql 2>&1 | filter
+
+createdb "$SEED_DB"
+"${PSQL[@]}" -d "$SEED_DB" -f tests/_supabase_stub.sql -f tests/_seed_stub.sql
+for f in migrations/*.sql; do "${PSQL[@]}" -d "$SEED_DB" -f "$f"; done
+"${PSQL[@]}" -d "$SEED_DB" -f seed.sql 2>&1 | filter
+"${PSQL[@]}" -d "$SEED_DB" -f tests/seed_check.sql 2>&1 | filter

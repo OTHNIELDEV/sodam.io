@@ -23,7 +23,8 @@ packages/
 supabase/
   migrations/ 스키마 · RLS · 추천 배치 · 수익 원칙
   functions/  Edge Functions (Deno): 번역·안전, 본인확인, R2 업로드, RevenueCat 웹훅
-  tests/      로컬 Postgres 로 돌리는 RLS 스모크 테스트 (21개 시나리오)
+  seed.sql    로컬 테스트 계정 7명 (민준 KR·Free / Linh VN·Plus 외) + 오늘의 추천 + 번역된 소개
+  tests/      로컬 Postgres 로 돌리는 RLS 스모크 테스트 (22개) + 시드 검사 (3개)
 docs/ARCHITECTURE.md  설계 결정과 보류 항목
 ```
 
@@ -57,13 +58,37 @@ Edge Functions 로컬 실행:
 cp supabase/functions/.env.example supabase/functions/.env && supabase functions serve --env-file supabase/functions/.env
 ```
 
+## 두 기기 흐름 테스트 (로컬 Supabase)
+
+`supabase/seed.sql` 이 본인인증을 마친 테스트 계정과 오늘(KST)의 추천을 넣는다. 한국 남성·베트남 여성 두 계정으로 좋아요 → 매치 → 대화 → 번역을 실제 기기 두 대에서 확인한다.
+
+| 계정 | 나라·요금제 | 확인할 것 |
+| --- | --- | --- |
+| `minjun@sodam.test` | KR · Free · 인사 메시지권 3 | 첫 추천 카드가 Linh, 소개가 한국어로 번역됨, 받은 좋아요는 개수(1)만 |
+| `linh@sodam.test` | VN · Plus · 인사 메시지권 3 | 첫 추천 카드가 민준, 받은 좋아요 목록에 지훈의 인사 메시지, 읽음 표시 |
+
+그 밖에 `thao`·`minhanh`·`quang`(VN), `seoyeon`·`jihoon`(KR) `@sodam.test` 도 같은 방식으로 로그인된다.
+
+1. `pnpm db:start` (이미 켜져 있으면 `supabase db reset`). 추천은 KST 날짜 기준이라 **다음 날에는 `supabase db reset` 으로 다시 넣는다.**
+2. `supabase/functions/.env` 에 임의로 정한 `DB_WEBHOOK_SECRET` 과 `ANTHROPIC_API_KEY` 를 넣고, 같은 비밀을 로컬 Studio(http://localhost:54323) SQL 에서 한 번 등록한 뒤 `supabase functions serve --env-file supabase/functions/.env` (비밀은 저장소에 두지 않는다. `db reset` 후에는 다시 등록)
+
+   ```sql
+   select vault.create_secret('<.env 의 DB_WEBHOOK_SECRET 값>', 'sodam_db_webhook_secret');
+   ```
+
+3. 앱 `.env` 의 `EXPO_PUBLIC_SUPABASE_URL` 은 실기기에서 `127.0.0.1` 대신 **PC 의 LAN IP** (`http://192.168.x.x:54321`), 키는 `supabase status` 의 publishable key
+4. 기기 A 는 민준, 기기 B 는 Linh 로 로그인. 6자리 코드는 PC 의 로컬 메일함 http://localhost:54324 에서 확인
+5. 서로 좋아요 → 매치 화면 → 대화방에서 메시지를 보내면 상대 기기에 원문이 먼저, 1~3초 뒤 번역이 붙는다
+
+키 없이도 소개 번역 화면은 보인다(시드에 번역을 미리 넣어 둠). 메시지 번역과 새로 저장한 소개의 번역만 `ANTHROPIC_API_KEY` 가 필요하다. 함수를 나중에 켰다면 Studio SQL 에서 `select public.backfill_bio_translations();` 로 빠진 소개 번역을 다시 요청한다.
+
 ## 검증 명령
 
 | 명령 | 내용 |
 | --- | --- |
 | `pnpm typecheck` | shared · web · mobile 타입 검사 (Turborepo) |
 | `pnpm lint` | ESLint (web: next, mobile: expo) |
-| `pnpm test:db` | 마이그레이션 적용 → RLS·트리거·과금 원칙 21개 시나리오 (PG 환경변수 사용) |
+| `pnpm test:db` | 마이그레이션 적용 → RLS·트리거·과금 원칙 22개 시나리오 + 시드 적용 후 두 계정 화면 조건·번역 트리거 3개 검사 (PG 환경변수 사용) |
 | `pnpm check:functions` | Edge Functions `deno check` + `deno lint` |
 
 CI(`.github/workflows/ci.yml`)가 위 네 가지와 웹 빌드, Expo iOS·Android 번들을 PR마다 실행합니다.
@@ -77,6 +102,7 @@ CI(`.github/workflows/ci.yml`)가 위 네 가지와 웹 빌드, Expo iOS·Androi
 | Supabase (`sodam`, ap-northeast-2) | `https://bnovbebyttlfaorstyfz.supabase.co` | 마이그레이션 4개 적용. Security Advisor: anon 노출 0건, RLS 평가용 헬퍼 10건만 로그인 사용자에게 의도적 허용 |
 | Edge Functions | `translate-message`·`revenuecat-webhook`(JWT 검증 끔, 자체 비밀 검증) / `verify-identity`·`media-upload-url`(JWT 검증) | 배포됨, **시크릿 입력 대기** |
 | 메시지 → 번역 | `messages` INSERT 트리거 → `pg_net` → `translate-message` (URL·비밀은 Vault) | 연결됨 |
+| 소개 → 번역 | `profiles.bio` 저장 트리거 → `pg_net` → `translate-bio` → `profile_bio_translations` (ko·vi·en) | **원격 미적용** — 마이그레이션 `20261204000000` 적용·함수 배포 후 `backfill_bio_translations()` 1회 |
 | 오늘의 추천 | `pg_cron` `sodam-daily-picks` 매일 20:00 UTC = 05:00 KST | 등록됨 |
 
 공개 키(publishable)는 RLS 로 권한이 제한되므로 클라이언트에 넣어도 된다. 앱 `.env`:

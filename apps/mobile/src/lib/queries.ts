@@ -1,6 +1,6 @@
 import type { PlanId } from "@sodam/shared";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PublicProfile } from "@/components/profile-card";
 import { supabase } from "./supabase";
 
@@ -15,6 +15,32 @@ export async function profilesByIds(ids: string[]): Promise<Map<string, PublicPr
   if (ids.length === 0) return new Map();
   const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).in("user_id", [...new Set(ids)]);
   return new Map((data ?? []).map((p) => [p.user_id, p]));
+}
+
+/**
+ * 상대 소개의 내 언어 번역. translate-bio 함수가 소개 저장 시 미리 만들어 둔다 (20261204000000_bio_translations.sql).
+ * 없거나(같은 언어·번역 전) 아직 불러오는 중이면 null → 원문을 보여 준다. 열람자의 번역 한도는 쓰지 않는다.
+ */
+export function useBioTranslation(userId: string, lang: string | undefined): string | null {
+  const [loaded, setLoaded] = useState<{ key: string; bio: string | null } | null>(null);
+  const key = `${userId}:${lang ?? ""}`;
+  useEffect(() => {
+    if (!lang) return;
+    let alive = true;
+    supabase
+      .from("profile_bio_translations")
+      .select("bio")
+      .eq("user_id", userId)
+      .eq("target_lang", lang)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (alive) setLoaded({ key: `${userId}:${lang}`, bio: data?.bio ?? null });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [userId, lang]);
+  return loaded?.key === key ? loaded.bio : null;
 }
 
 /** my_entitlements() 결과 — 앱은 이 값 하나로 기능 노출을 정한다 (20261203000100_monetization.sql) */

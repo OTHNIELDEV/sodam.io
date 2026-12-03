@@ -379,4 +379,30 @@ do $$ begin
   raise notice 'ok: photos forced pending, own R2 path only';
 end $$;
 
+-- ---------------------------------------------------------------- 소개 번역: 프로필과 같은 열람 권한, 쓰기는 서버만
+update public.profiles set bio = 'Chào bạn!' where user_id in ('22222222-2222-2222-2222-222222222222', '44444444-4444-4444-4444-444444444444');
+insert into public.profile_bio_translations (user_id, target_lang, bio, source_lang, source_hash, model)
+select user_id, 'ko', '안녕하세요!', 'vi', public.bio_hash(bio), 'test' from public.profiles
+where user_id in ('22222222-2222-2222-2222-222222222222', '44444444-4444-4444-4444-444444444444');
+do $$
+declare n int;
+begin
+  set local role authenticated;
+  -- 민준: 4번은 보이고, 자신을 차단한 2번(Linh)의 번역은 안 보임
+  perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+  select count(*) into n from public.profile_bio_translations;
+  if n <> 1 then raise exception 'FAIL: verified user sees % bio translations (expected 1)', n; end if;
+  begin
+    insert into public.profile_bio_translations (user_id, target_lang, bio, source_hash, model)
+    values ('11111111-1111-1111-1111-111111111111', 'vi', 'fake', 'x', 'client');
+    raise exception 'FAIL: client wrote a bio translation';
+  exception when insufficient_privilege then null;
+  end;
+  -- 미인증 사용자는 아무 번역도 못 봄
+  perform set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', true);
+  select count(*) into n from public.profile_bio_translations;
+  if n <> 0 then raise exception 'FAIL: unverified user sees % bio translations', n; end if;
+  raise notice 'ok: bio translations follow profile visibility, server-only writes';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'

@@ -1,10 +1,12 @@
 import { CHAT_LANGUAGES, INTENT_LABELS, type ChatLanguage, type Intent, type Tables } from "@sodam/shared";
-import type { ReactNode } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar, initialOf, toneFor } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { Pill, VerifiedBadge } from "@/components/ui";
 import { countryName, locale, t } from "@/lib/i18n";
+import { useBioTranslation } from "@/lib/queries";
+import { useAccount } from "@/lib/session";
 import { colors, radius, space, type } from "@/lib/theme";
 
 export type PublicProfile = Pick<
@@ -64,11 +66,7 @@ export function ProfileCard({ profile, viewerInterests = [], children }: { profi
           </View>
         ) : null}
 
-        {profile.bio ? (
-          <View style={styles.bio}>
-            <Text style={{ fontSize: 15, lineHeight: 24, color: colors.ink }}>{profile.bio}</Text>
-          </View>
-        ) : null}
+        {profile.bio ? <Bio profile={profile} /> : null}
 
         <View style={styles.langRow}>
           <Icon name="globe" size={15} color={colors.inkMuted} />
@@ -93,6 +91,43 @@ export function ProfileCard({ profile, viewerInterests = [], children }: { profi
         ) : null}
       </View>
       {children ? <View style={styles.actions}>{children}</View> : null}
+    </View>
+  );
+}
+
+/**
+ * 소개 — 내 언어 번역이 있으면 번역을 먼저 보여 주고 '자동 번역됨 · 원문 보기'로 전환한다 (디자인 캔버스 ①).
+ * 기본값은 내 번역 설정(profiles.translation_enabled)을 따른다. 대화와 같은 기준으로 내 첫 번째 언어로 읽는다.
+ */
+function Bio({ profile }: { profile: PublicProfile }) {
+  const { profile: me } = useAccount();
+  const viewerLang = me?.languages[0] ?? locale;
+  const translated = useBioTranslation(profile.user_id, viewerLang === profile.languages[0] ? undefined : viewerLang);
+  const preferTranslation = me?.translation_enabled ?? true;
+  // 카드가 다음 사람으로 바뀌면 전환 상태도 초기화되도록 user_id 로 기억한다
+  const [flippedFor, setFlippedFor] = useState<string | null>(null);
+  const flipped = flippedFor === profile.user_id;
+  const showTranslation = !!translated && preferTranslation !== flipped;
+
+  return (
+    <View style={styles.bio}>
+      <Text style={{ fontSize: 15, lineHeight: 24, color: colors.ink }}>{showTranslation ? translated : profile.bio}</Text>
+      {translated ? (
+        <View style={styles.bioMeta}>
+          <Icon name="translate" size={12} color={colors.primary} />
+          <Text style={styles.bioMetaText}>{showTranslation ? t("profile.bioTranslated") : t("profile.bioOriginal")}</Text>
+          <Text style={styles.bioMetaText}>·</Text>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => setFlippedFor(flipped ? null : profile.user_id)}
+          >
+            <Text style={[styles.bioMetaText, styles.bioToggle]}>
+              {showTranslation ? t("profile.showOriginal") : t("profile.showTranslation")}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -151,7 +186,10 @@ const styles = StyleSheet.create({
   name: { fontSize: 24, fontWeight: "700", letterSpacing: -0.3, color: colors.ink, flexShrink: 1 },
   age: { fontSize: 20, fontWeight: "400", color: colors.inkMuted },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  bio: { backgroundColor: colors.cream, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: space.md },
+  bio: { backgroundColor: colors.cream, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: space.md, gap: space.sm },
+  bioMeta: { flexDirection: "row", alignItems: "center", gap: 5 },
+  bioMetaText: { fontSize: 12, fontWeight: "600", color: colors.primary },
+  bioToggle: { textDecorationLine: "underline" },
   langRow: { flexDirection: "row", alignItems: "center", gap: space.sm },
   interest: {
     flexDirection: "row",

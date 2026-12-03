@@ -35,12 +35,24 @@ enable_signup = true
 enable_confirmations = false
 otp_length = 6
 
+# 앱은 메일 속 6자리 코드를 입력받는다 (sign-in.tsx). 로컬 메일함: http://localhost:54324
+[auth.email.template.magic_link]
+subject = "소담 로그인 코드 · SODAM sign-in code"
+content_path = "./supabase/templates/otp.html"
+
+[auth.email.template.confirmation]
+subject = "소담 로그인 코드 · SODAM sign-in code"
+content_path = "./supabase/templates/otp.html"
+
 [auth.sms]
 # 한국 휴대폰 OTP 로그인은 SMS 사업자 연결 후 활성화 (본인확인과는 별개)
 enable_signup = false
 
 # 웹훅으로 호출되는 함수는 Supabase JWT 대신 공유 비밀로 인증
 [functions.translate-message]
+verify_jwt = false
+
+[functions.translate-bio]
 verify_jwt = false
 
 [functions.revenuecat-webhook]
