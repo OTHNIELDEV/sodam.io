@@ -1,6 +1,6 @@
 import { Image } from "expo-image";
 import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/ui";
@@ -50,6 +50,17 @@ export function PhotoEditor({ userId }: { userId: string }) {
     }, [load]),
   );
 
+  // 방금 올린 사진은 AI 검수가 보통 10~20초 안에 끝난다 → 1분 동안 5초마다 다시 읽는다
+  const pollUntil = useRef(0);
+  const hasPending = rows?.some((r) => r.moderation_status === "pending") ?? false;
+  useEffect(() => {
+    if (!hasPending || Date.now() > pollUntil.current) return;
+    const timer = setTimeout(() => {
+      void load().then(() => refreshPhotos(userId));
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [rows, hasPending, load, userId]);
+
   async function add() {
     if (!rows) return;
     const used = new Set(rows.map((r) => r.position));
@@ -59,6 +70,7 @@ export function PhotoEditor({ userId }: { userId: string }) {
     setError(null);
     try {
       if ((await pickAndUploadPhoto(userId, position)) === "uploaded") {
+        pollUntil.current = Date.now() + 60_000;
         await load();
         refreshPhotos(userId);
       }
@@ -129,6 +141,7 @@ export function PhotoEditor({ userId }: { userId: string }) {
         ) : null}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {rows?.some((r) => r.moderation_status === "rejected") ? <Text style={styles.rejectedHint}>{t("photos.rejectedHint")}</Text> : null}
       <Text style={styles.hint}>{t("photos.hint")}</Text>
     </View>
   );
@@ -164,5 +177,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   error: { marginTop: space.sm, fontSize: 13, color: colors.danger },
+  rejectedHint: { marginTop: space.sm, fontSize: 12, lineHeight: 18, color: colors.danger },
   hint: { marginTop: space.sm, fontSize: 12, lineHeight: 18, color: colors.inkMuted },
 });

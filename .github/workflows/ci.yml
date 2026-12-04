@@ -52,7 +52,7 @@ jobs:
       - run: bash supabase/tests/run.sh
 
   functions:
-    name: Edge Functions (deno check + lint)
+    name: Edge Functions (deno check + lint + test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,4 +64,6 @@ jobs:
       - run: deno check --frozen */index.ts
         working-directory: supabase/functions
       - run: deno lint
+        working-directory: supabase/functions
+      - run: deno test --frozen _shared/
         working-directory: supabase/functions

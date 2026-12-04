@@ -456,4 +456,37 @@ begin
   raise notice 'ok: cleanup keeps photo rows and report evidence, check is server-only';
 end $$;
 
+-- ---------------------------------------------------------------- 사진 AI 검수: 재시도 대상은 판정 안 받은 오래된 대기 사진만
+do $$
+declare
+  p_old uuid; p_new uuid; p_queued uuid; ids uuid[];
+begin
+  insert into public.photos (user_id, r2_key, position, created_at) values
+    ('22222222-2222-2222-2222-222222222222', 'photo/22222222-2222-2222-2222-222222222222/old.jpg', 1, now() - interval '1 hour')
+    returning id into p_old;
+  insert into public.photos (user_id, r2_key, position) values
+    ('22222222-2222-2222-2222-222222222222', 'photo/22222222-2222-2222-2222-222222222222/new.jpg', 2)
+    returning id into p_new;
+  insert into public.photos (user_id, r2_key, position, created_at) values
+    ('22222222-2222-2222-2222-222222222222', 'photo/22222222-2222-2222-2222-222222222222/q.jpg', 3, now() - interval '1 hour')
+    returning id into p_queued;
+  insert into public.moderation_queue (source, photo_id, labels, ai_summary) values ('auto_photo', p_queued, '{possible_minor}', 't');
+  select array_agg(x) into ids from public.photos_awaiting_ai_review(20) as x;
+  if ids is distinct from array[p_old] then raise exception 'FAIL: awaiting review %', ids; end if;
+  begin
+    insert into public.moderation_queue (source, photo_id) values ('auto_photo', p_queued);
+    raise exception 'FAIL: photo queued twice';
+  exception when unique_violation then null;
+  end;
+  begin
+    set local role authenticated;
+    perform public.photos_awaiting_ai_review(1);
+    raise exception 'FAIL: client can list photos awaiting review';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  delete from public.photos where id in (p_old, p_new, p_queued);
+  raise notice 'ok: sweep picks only stale unreviewed photos, queue holds a photo once, server-only';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'

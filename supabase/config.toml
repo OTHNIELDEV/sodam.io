@@ -71,6 +71,10 @@ verify_jwt = true
 [functions.media-cleanup]
 verify_jwt = false
 
+# photos INSERT 트리거·pg_cron 이 x-webhook-secret 으로 호출 (사용자 JWT 없음)
+[functions.photo-moderate]
+verify_jwt = false
+
 # 로컬·테스트용 사진 저장소. 운영은 R2 (R2_BUCKET 비밀이 있으면 Edge Function 이 R2 를 쓴다)
 # supabase start 때 supabase/seed-media 의 파일이 같은 경로 키로 올라간다 (예: photo/<user_id>/1.jpg)
 [storage.buckets.media]

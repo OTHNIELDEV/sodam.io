@@ -112,4 +112,27 @@ begin
 end $$;
 rollback;
 
+-- 5) 사진 AI 검수: 사용자가 올린 사진(검수 대기)만 photo-moderate 로 보낸다
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000001';
+insert into public.photos (user_id, r2_key, position, moderation_status)
+values ('a0000000-0000-4000-8000-000000000001', 'photo/a0000000-0000-4000-8000-000000000001/new.jpg', 1, 'approved');
+do $$
+declare r record;
+begin
+  reset role;
+  select * into r from net._requests where url like '%/photo-moderate' order by id desc limit 1;
+  if r is null or r.url <> 'http://supabase_kong_sodam:8000/functions/v1/photo-moderate'
+     or r.headers->>'x-webhook-secret' <> 'test-only-webhook-value'
+     or r.body->>'photo_id' <> (select id::text from public.photos where r2_key like '%/new.jpg') then
+    raise exception 'FAIL: photo moderation not dispatched (%)', r;
+  end if;
+  if (select moderation_status from public.photos where r2_key like '%/new.jpg') <> 'pending' then
+    raise exception 'FAIL: client set its own photo status';
+  end if;
+  raise notice 'ok: new user photo stays pending and is sent to photo-moderate';
+end $$;
+rollback;
+
 \echo 'SEED CHECK PASSED'

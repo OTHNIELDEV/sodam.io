@@ -143,3 +143,19 @@ export async function deleteObjects(keys: string[]): Promise<void> {
     if (error) throw error;
   }
 }
+
+/** 객체 내용 읽기 (서버 안에서만 — 사진 검수용). 없으면 null. */
+export async function readObject(key: string): Promise<Uint8Array | null> {
+  if (usesR2()) {
+    const res = await r2().fetch(r2Url(key), { method: "GET" });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`r2_get_failed_${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  const { data, error } = await adminClient().storage.from(STORAGE_BUCKET).download(key);
+  if (error) {
+    if ((error as { status?: number }).status === 404 || /not.?found/i.test(error.message)) return null;
+    throw error;
+  }
+  return new Uint8Array(await data.arrayBuffer());
+}

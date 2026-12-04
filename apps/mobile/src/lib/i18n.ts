@@ -5,7 +5,7 @@ import { getLocales } from "expo-localization";
 const strings = {
   ko: {
     "brand.eyebrow": "소담 SODAM",
-    "photos.title": "내 사진 {n}/{max}", "photos.add": "사진 추가", "photos.main": "대표", "photos.pending": "검수 중", "photos.rejected": "반려됨", "photos.delete": "삭제", "photos.deleteConfirm": "이 사진을 삭제할까요?", "photos.uploadFailed": "사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.", "photos.tooLarge": "사진이 너무 커요 (최대 10MB).", "photos.hint": "맨 앞 사진이 대표 사진이에요. 새 사진은 검수를 통과한 뒤 다른 사람에게 보여요. 사진 속 위치 정보는 지우고 올려요.",
+    "photos.title": "내 사진 {n}/{max}", "photos.add": "사진 추가", "photos.main": "대표", "photos.pending": "검수 중", "photos.rejected": "반려됨", "photos.delete": "삭제", "photos.deleteConfirm": "이 사진을 삭제할까요?", "photos.uploadFailed": "사진을 올리지 못했어요. 잠시 후 다시 시도해 주세요.", "photos.tooLarge": "사진이 너무 커요 (최대 10MB).", "photos.hint": "맨 앞 사진이 대표 사진이에요. 새 사진은 검수를 통과한 뒤 다른 사람에게 보여요. 사진 속 위치 정보는 지우고 올려요.", "photos.rejectedHint": "반려된 사진은 다른 사람에게 보이지 않아요. 지우고 본인 얼굴이 잘 보이는 사진으로 바꿔 주세요. 노출·연락처(번호·메신저 ID·QR)가 담긴 사진은 올릴 수 없어요.",
     "common.cancel": "취소", "common.close": "닫기", "common.later": "나중에",
     "tabs.today": "추천", "tabs.explore": "탐색", "tabs.chats": "대화", "tabs.likes": "좋아요", "tabs.me": "나",
     "auth.title": "인증된 사람만 만날 수 있어요.\n1분이면 끝나요.", "auth.testAccounts": "테스트 계정으로 바로 로그인 (테스트 빌드 전용)", "auth.testOnly": "테스트 서버에는 본인인증이 연결되어 있지 않아 이메일 가입은 막아 두었어요. 아래 계정 중 하나를 눌러 들어가세요.",
@@ -72,7 +72,7 @@ const strings = {
   },
   vi: {
     "brand.eyebrow": "SODAM 소담",
-    "photos.title": "Ảnh của tôi {n}/{max}", "photos.add": "Thêm ảnh", "photos.main": "Ảnh chính", "photos.pending": "Đang duyệt", "photos.rejected": "Bị từ chối", "photos.delete": "Xóa", "photos.deleteConfirm": "Xóa ảnh này?", "photos.uploadFailed": "Không tải ảnh lên được. Vui lòng thử lại sau.", "photos.tooLarge": "Ảnh quá lớn (tối đa 10MB).", "photos.hint": "Ảnh đầu tiên là ảnh chính. Ảnh mới chỉ hiển thị với người khác sau khi được duyệt. Thông tin vị trí trong ảnh sẽ được xóa trước khi tải lên.",
+    "photos.title": "Ảnh của tôi {n}/{max}", "photos.add": "Thêm ảnh", "photos.main": "Ảnh chính", "photos.pending": "Đang duyệt", "photos.rejected": "Bị từ chối", "photos.delete": "Xóa", "photos.deleteConfirm": "Xóa ảnh này?", "photos.uploadFailed": "Không tải ảnh lên được. Vui lòng thử lại sau.", "photos.tooLarge": "Ảnh quá lớn (tối đa 10MB).", "photos.hint": "Ảnh đầu tiên là ảnh chính. Ảnh mới chỉ hiển thị với người khác sau khi được duyệt. Thông tin vị trí trong ảnh sẽ được xóa trước khi tải lên.", "photos.rejectedHint": "Ảnh bị từ chối sẽ không hiển thị với người khác. Hãy xóa và thay bằng ảnh thấy rõ khuôn mặt bạn. Không được đăng ảnh hở hang hoặc có thông tin liên lạc (số điện thoại, ID mạng xã hội, mã QR).",
     "common.cancel": "Hủy", "common.close": "Đóng", "common.later": "Để sau",
     "tabs.today": "Gợi ý", "tabs.explore": "Khám phá", "tabs.chats": "Trò chuyện", "tabs.likes": "Lượt thích", "tabs.me": "Tôi",
     "auth.title": "Chỉ gặp người đã xác minh.\nChỉ mất 1 phút.", "auth.testAccounts": "Đăng nhập nhanh bằng tài khoản thử (chỉ bản thử nghiệm)", "auth.testOnly": "Máy chủ thử nghiệm chưa kết nối xác minh danh tính nên đăng ký bằng email bị tắt. Hãy chọn một tài khoản bên dưới.",
@@ -139,7 +139,7 @@ const strings = {
   },
   en: {
     "brand.eyebrow": "SODAM",
-    "photos.title": "My photos {n}/{max}", "photos.add": "Add photo", "photos.main": "Main", "photos.pending": "In review", "photos.rejected": "Rejected", "photos.delete": "Delete", "photos.deleteConfirm": "Delete this photo?", "photos.uploadFailed": "Couldn't upload the photo. Please try again later.", "photos.tooLarge": "The photo is too large (max 10MB).", "photos.hint": "Your first photo is your main photo. New photos are shown to others after review. Location data is removed before upload.",
+    "photos.title": "My photos {n}/{max}", "photos.add": "Add photo", "photos.main": "Main", "photos.pending": "In review", "photos.rejected": "Rejected", "photos.delete": "Delete", "photos.deleteConfirm": "Delete this photo?", "photos.uploadFailed": "Couldn't upload the photo. Please try again later.", "photos.tooLarge": "The photo is too large (max 10MB).", "photos.hint": "Your first photo is your main photo. New photos are shown to others after review. Location data is removed before upload.", "photos.rejectedHint": "Rejected photos aren't shown to anyone. Delete it and add one that clearly shows your face. Photos with nudity or contact details (phone numbers, messenger IDs, QR codes) aren't allowed.",
     "common.cancel": "Cancel", "common.close": "Close", "common.later": "Later",
     "tabs.today": "Picks", "tabs.explore": "Explore", "tabs.chats": "Chats", "tabs.likes": "Likes", "tabs.me": "Me",
     "auth.title": "Only verified people.\nTakes a minute.", "auth.testAccounts": "Quick sign-in with a test account (test build only)", "auth.testOnly": "The test server has no identity verification, so email sign-up is turned off. Pick an account below.",
