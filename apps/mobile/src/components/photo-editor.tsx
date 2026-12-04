@@ -4,13 +4,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { Icon } from "@/components/icon";
 import { SectionLabel } from "@/components/ui";
-import { t, tf } from "@/lib/i18n";
+import { t, tf, type StringKey } from "@/lib/i18n";
 import { refreshPhotos, usePhotoItems } from "@/lib/photos";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, space } from "@/lib/theme";
 import { MAX_PHOTOS, pickAndUploadPhoto } from "@/lib/upload-photo";
 
-type Row = { id: string; r2_key: string; position: number; moderation_status: "pending" | "approved" | "rejected" };
+type Row = {
+  id: string;
+  r2_key: string;
+  position: number;
+  moderation_status: "pending" | "approved" | "rejected";
+  rejection_reason: string | null;
+};
+
+/** photos.rejection_reason → 안내 문구. 모르는 값은 공통 안내 */
+export function rejectionText(reason: string | null): string {
+  const key = `photos.reason.${reason ?? "policy"}` as StringKey;
+  const text = t(key);
+  return text === key || !text ? t("photos.reason.policy") : text;
+}
 
 function confirmDelete(): Promise<boolean> {
   if (Platform.OS === "web") return Promise.resolve(window.confirm(t("photos.deleteConfirm")));
@@ -36,7 +49,7 @@ export function PhotoEditor({ userId }: { userId: string }) {
   const load = useCallback(async () => {
     const { data, error: e } = await supabase
       .from("photos")
-      .select("id, r2_key, position, moderation_status")
+      .select("id, r2_key, position, moderation_status, rejection_reason")
       .eq("user_id", userId)
       .order("position");
     if (e) return setError(e.message);
@@ -93,6 +106,7 @@ export function PhotoEditor({ userId }: { userId: string }) {
   }
 
   const canAdd = rows !== null && rows.length < MAX_PHOTOS;
+  const rejected = rows?.filter((r) => r.moderation_status === "rejected") ?? [];
   return (
     <View>
       <SectionLabel>{tf("photos.title", { n: rows?.length ?? 0, max: MAX_PHOTOS })}</SectionLabel>
@@ -141,7 +155,16 @@ export function PhotoEditor({ userId }: { userId: string }) {
         ) : null}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      {rows?.some((r) => r.moderation_status === "rejected") ? <Text style={styles.rejectedHint}>{t("photos.rejectedHint")}</Text> : null}
+      {rejected.length > 0 ? (
+        <View style={styles.rejectedBox}>
+          {rejected.map((r) => (
+            <Text key={r.id} style={styles.rejectedHint}>
+              • {tf("photos.rejectedItem", { n: (rows?.indexOf(r) ?? 0) + 1, reason: rejectionText(r.rejection_reason) })}
+            </Text>
+          ))}
+          <Text style={styles.rejectedHint}>{t("photos.rejectedHint")}</Text>
+        </View>
+      ) : null}
       <Text style={styles.hint}>{t("photos.hint")}</Text>
     </View>
   );
@@ -177,6 +200,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   error: { marginTop: space.sm, fontSize: 13, color: colors.danger },
-  rejectedHint: { marginTop: space.sm, fontSize: 12, lineHeight: 18, color: colors.danger },
+  rejectedBox: { marginTop: space.sm, gap: 2 },
+  rejectedHint: { fontSize: 12, lineHeight: 18, color: colors.danger },
   hint: { marginTop: space.sm, fontSize: 12, lineHeight: 18, color: colors.inkMuted },
 });

@@ -12,14 +12,14 @@ const v = (decision: PhotoVerdict["decision"], labels: PhotoVerdict["labels"] = 
 });
 
 Deno.test("깨끗한 사진은 자동 승인", () => {
-  eq(decidePhoto(v("approve"), true), { status: "approved", queue: null, priority: 5 });
+  eq(decidePhoto(v("approve"), true), { status: "approved", reason: null, queue: null, priority: 5 });
 });
 Deno.test("판정 없음(거절·오류)은 운영자에게", () => {
   eq(decidePhoto(null, false).status, "pending");
   eq(decidePhoto(null, false).queue, "open");
 });
 Deno.test("미성년 의심은 AI 가 승인해도 사람이 본다 (우선순위 1)", () => {
-  eq(decidePhoto(v("approve", ["possible_minor"]), false), { status: "pending", queue: "open", priority: 1 });
+  eq(decidePhoto(v("approve", ["possible_minor"]), false), { status: "pending", reason: null, queue: "open", priority: 1 });
   eq(decidePhoto(v("reject", ["possible_minor", "nudity"]), false).status, "pending");
 });
 Deno.test("타인·연예인 사진 의심은 자동 반려하지 않는다", () => {
@@ -27,8 +27,9 @@ Deno.test("타인·연예인 사진 의심은 자동 반려하지 않는다", ()
   eq(decidePhoto(v("approve", ["celebrity_or_stock"]), false).status, "pending");
 });
 Deno.test("노출·연락처는 자동 반려 + 감사 기록", () => {
-  eq(decidePhoto(v("reject", ["nudity"]), false), { status: "rejected", queue: "audit", priority: 3 });
-  eq(decidePhoto(v("approve", ["contact_info"]), false).status, "rejected");
+  eq(decidePhoto(v("reject", ["nudity"]), false), { status: "rejected", reason: "explicit", queue: "audit", priority: 3 });
+  eq(decidePhoto(v("approve", ["contact_info"]), false).reason, "contact_info");
+  eq(decidePhoto(v("reject", ["hate_symbol", "contact_info"]), false).reason, "violent_or_hateful");
 });
 Deno.test("위반 라벨이어도 AI 가 확신 없으면(review) 사람에게", () => {
   eq(decidePhoto(v("review", ["sexual"]), false).status, "pending");

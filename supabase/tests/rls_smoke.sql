@@ -489,4 +489,79 @@ begin
   raise notice 'ok: sweep picks only stale unreviewed photos, queue holds a photo once, server-only';
 end $$;
 
+-- ---------------------------------------------------------------- 운영자 사진 검수: 운영자만, 반려는 사유 필수, 사용자는 자기 사유만
+do $$
+declare
+  u_admin constant uuid := '11111111-1111-1111-1111-111111111111';
+  u_user  constant uuid := '22222222-2222-2222-2222-222222222222';
+  p1 uuid; p2 uuid; q1 uuid; q2 uuid; n int; r record;
+begin
+  insert into public.photos (user_id, r2_key, position) values (u_user, 'photo/' || u_user || '/rev1.jpg', 4) returning id into p1;
+  insert into public.photos (user_id, r2_key, position) values (u_user, 'photo/' || u_user || '/rev2.jpg', 5) returning id into p2;
+  insert into public.moderation_queue (source, photo_id, labels, ai_summary, priority)
+    values ('auto_photo', p1, '{possible_minor}', '미성년 의심', 1) returning id into q1;
+  insert into public.moderation_queue (source, photo_id, labels, ai_summary, priority)
+    values ('auto_photo', p2, '{face_not_visible}', '얼굴 안 보임', 4) returning id into q2;
+
+  -- 운영자 아님: 목록·결정 모두 거부, 운영자 표도 못 읽음
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u_user::text, true);
+  if public.is_admin() then raise exception 'FAIL: non-admin is admin'; end if;
+  begin perform public.admin_photo_queue(); raise exception 'FAIL: non-admin listed queue';
+  exception when insufficient_privilege then null; end;
+  begin perform public.admin_decide_photo(q1, true); raise exception 'FAIL: non-admin decided';
+  exception when insufficient_privilege then null; end;
+  begin perform 1 from public.admins; raise exception 'FAIL: client read admins';
+  exception when insufficient_privilege then null; end;
+  -- 사용자가 사유를 직접 적어 올려도 지워진다
+  insert into public.photos (user_id, r2_key, position, rejection_reason)
+    values (u_user, 'photo/' || u_user || '/forged.jpg', 3, 'policy');
+  if (select rejection_reason from public.photos where r2_key like '%/forged.jpg') is not null then
+    raise exception 'FAIL: client set rejection_reason';
+  end if;
+  reset role;
+
+  insert into public.admins (user_id) values (u_admin);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u_admin::text, true);
+  if not public.is_admin() then raise exception 'FAIL: admin not recognised'; end if;
+  select count(*) into n from public.admin_photo_queue();
+  if n <> 2 then raise exception 'FAIL: admin queue size %', n; end if;
+  select * into r from public.admin_photo_queue() limit 1;
+  if r.queue_id <> q1 or r.priority <> 1 or r.r2_key not like '%/rev1.jpg' then raise exception 'FAIL: queue order %', r; end if;
+
+  begin perform public.admin_decide_photo(q1, false); raise exception 'FAIL: reject without reason';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.admin_decide_photo(q1, false, 'made_up'); raise exception 'FAIL: unknown reason accepted';
+  exception when check_violation then null; end;
+  perform public.admin_decide_photo(q1, false, 'policy');
+  perform public.admin_decide_photo(q2, true);
+  begin perform public.admin_decide_photo(q1, true); raise exception 'FAIL: decided twice';
+  exception when no_data_found then null; end;
+  select count(*) into n from public.admin_photo_queue();
+  if n <> 0 then raise exception 'FAIL: resolved items still listed'; end if;
+  reset role;
+
+  if (select moderation_status::text || '/' || rejection_reason from public.photos where id = p1) <> 'rejected/policy'
+     or (select moderation_status::text || '/' || coalesce(rejection_reason, '-') from public.photos where id = p2) <> 'approved/-'
+     or (select count(*) from public.moderation_queue where id in (q1, q2) and status = 'resolved' and resolved_by = u_admin) <> 2 then
+    raise exception 'FAIL: decisions not recorded';
+  end if;
+  begin
+    update public.photos set rejection_reason = 'policy' where id = p2;
+    raise exception 'FAIL: reason on approved photo';
+  exception when check_violation then null;
+  end;
+
+  -- 사용자는 자기 사진의 사유를 본다
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u_user::text, true);
+  if (select rejection_reason from public.photos where id = p1) <> 'policy' then raise exception 'FAIL: owner cannot see reason'; end if;
+  reset role;
+
+  delete from public.photos where user_id = u_user and r2_key ~ '/(rev1|rev2|forged)\.jpg$';
+  delete from public.admins where user_id = u_admin;
+  raise notice 'ok: photo review is admin-only, rejection needs a valid reason, owner sees it';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'

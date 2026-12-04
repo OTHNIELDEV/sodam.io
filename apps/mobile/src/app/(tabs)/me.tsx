@@ -1,5 +1,6 @@
 import { CHAT_LANGUAGES, CONSUMABLES, PLANS, type PlanId } from "@sodam/shared";
-import { useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
@@ -37,6 +38,14 @@ export default function Me() {
   const { session, profile, refresh } = useAccount();
   const [ent] = useEntitlements();
   const [translate, setTranslate] = useState(profile?.translation_enabled ?? true);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // 운영자에게만 검수 화면 진입 버튼 (권한 자체는 서버가 다시 확인)
+  useFocusEffect(
+    useCallback(() => {
+      void supabase.rpc("is_admin").then(({ data }) => setIsAdmin(data === true));
+    }, []),
+  );
 
   const storeSoon = () => Alert.alert(t("me.storeSoon"));
   const currencyNote = t("me.currencyNote");
@@ -70,6 +79,10 @@ export default function Me() {
       ) : null}
 
       {profile ? <PhotoEditor userId={profile.user_id} /> : null}
+
+      {isAdmin ? (
+        <Button label={t("me.admin")} variant="outline" icon="verified" onPress={() => router.push("/admin/photos")} style={{ marginTop: space.lg }} />
+      ) : null}
 
       {ent ? (
         <View style={styles.planCard}>

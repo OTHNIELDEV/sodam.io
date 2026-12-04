@@ -135,4 +135,16 @@ begin
 end $$;
 rollback;
 
+-- 6) 운영자: 민준만 (Linh 은 아님)
+begin;
+set local role authenticated;
+set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000001';
+do $$ begin if not public.is_admin() then raise exception 'FAIL: minjun should be admin'; end if; end $$;
+set local request.jwt.claim.sub = 'a0000000-0000-4000-8000-000000000002';
+do $$ begin
+  if public.is_admin() then raise exception 'FAIL: linh should not be admin'; end if;
+  raise notice 'ok: seed admin is minjun only';
+end $$;
+rollback;
+
 \echo 'SEED CHECK PASSED'

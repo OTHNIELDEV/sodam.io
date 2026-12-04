@@ -27,8 +27,20 @@ export interface PhotoVerdict {
   summary: string;
 }
 
+/** 사용자에게 보여 줄 반려 사유 (photos.rejection_reason). 'policy' 는 공통 안내 */
+export type RejectionReason =
+  | "explicit"
+  | "violent_or_hateful"
+  | "contact_info"
+  | "face_not_visible"
+  | "multiple_people"
+  | "screenshot_or_generated"
+  | "policy";
+
 export interface PhotoOutcome {
   status: "approved" | "rejected" | "pending";
+  /** status 가 rejected 일 때만 */
+  reason: RejectionReason | null;
   /** 대기열에 남길지: 'open' = 운영자가 볼 것, 'audit' = 자동 반려 기록(처리 완료), null = 남기지 않음 */
   queue: "open" | "audit" | null;
   /** 1(긴급) ~ 5 */
@@ -40,26 +52,29 @@ const MAIN_NEEDS_FACE: ReadonlySet<PhotoLabel> = new Set(["no_person", "face_not
 
 export function decidePhoto(verdict: PhotoVerdict | null, isMain: boolean): PhotoOutcome {
   // 판정 없음(거절·오류) → 사람이 본다
-  if (!verdict) return { status: "pending", queue: "open", priority: 2 };
+  if (!verdict) return { status: "pending", reason: null, queue: "open", priority: 2 };
   const labels = new Set(verdict.labels.filter((l) => (PHOTO_LABELS as readonly string[]).includes(l)));
 
-  if (labels.has("possible_minor")) return { status: "pending", queue: "open", priority: 1 };
-  if (labels.has("different_person") || labels.has("celebrity_or_stock")) {
-    return { status: "pending", queue: "open", priority: 2 };
-  }
+  const review = (priority: number): PhotoOutcome => ({ status: "pending", reason: null, queue: "open", priority });
+
+  if (labels.has("possible_minor")) return review(1);
+  if (labels.has("different_person") || labels.has("celebrity_or_stock")) return review(2);
   if ([...labels].some((l) => AUTO_REJECT.has(l))) {
     // 노출이 있어도 AI 가 확신하지 못하면(review) 사람에게
-    return verdict.decision === "review"
-      ? { status: "pending", queue: "open", priority: 2 }
-      : { status: "rejected", queue: "audit", priority: 3 };
+    if (verdict.decision === "review") return review(2);
+    return { status: "rejected", reason: autoRejectReason(labels), queue: "audit", priority: 3 };
   }
-  if (labels.has("screenshot_or_generated")) return { status: "pending", queue: "open", priority: 3 };
-  if (isMain && [...labels].some((l) => MAIN_NEEDS_FACE.has(l))) {
-    return { status: "pending", queue: "open", priority: 4 };
-  }
-  if (verdict.decision === "approve") return { status: "approved", queue: null, priority: 5 };
+  if (labels.has("screenshot_or_generated")) return review(3);
+  if (isMain && [...labels].some((l) => MAIN_NEEDS_FACE.has(l))) return review(4);
+  if (verdict.decision === "approve") return { status: "approved", reason: null, queue: null, priority: 5 };
   // 위반 라벨 없이 reject/review → 확신이 없으니 사람에게
-  return { status: "pending", queue: "open", priority: 3 };
+  return review(3);
+}
+
+function autoRejectReason(labels: Set<PhotoLabel>): RejectionReason {
+  if (labels.has("nudity") || labels.has("sexual")) return "explicit";
+  if (labels.has("violence_gore") || labels.has("hate_symbol")) return "violent_or_hateful";
+  return "contact_info";
 }
 
 /** 파일 앞부분으로 이미지 형식 확인 (Content-Type 은 클라이언트가 정하므로 믿지 않는다) */

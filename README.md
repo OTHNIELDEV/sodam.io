@@ -91,6 +91,12 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 - 미성년 의심(우선순위 1) · 타인/연예인/스톡 의심 · 스크린샷/AI 생성 · 대표 사진인데 얼굴이 안 보임 · AI 판정 실패 → `pending` 유지 + `moderation_queue(source='auto_photo')` 로 운영자 판단
 - 트리거 호출이 실패해 판정 없이 10분 넘게 남은 사진은 15분마다 다시 보낸다. 비밀(`DB_WEBHOOK_SECRET`·`ANTHROPIC_API_KEY`)이 없으면 함수는 503 이고 사진은 계속 검수 대기로 남는다.
 
+**운영자 사진 검수**: 운영자 계정에는 '나' 탭에 '사진 검수 (운영자)' 버튼이 보이고, AI 가 넘긴 사진을 우선순위·오래된 순으로 처리한다(사진 · 이미 승인된 본인 사진 · AI 라벨과 요약 → 승인 또는 사유를 골라 반려).
+- 처리 기준: 우선순위 1(미성년 의심) **1시간**, 2 24시간, 나머지 72시간. 넘긴 건은 빨간 '기준 초과'로 표시된다.
+- 반려 사유는 사용자 화면에 사유별 문구로 보인다. 미성년 의심·타인 사진은 '운영 정책' 공통 문구로 반려한다(구체 사유를 알리면 악용됨). AI 자동 반려도 같은 사유 코드(노출·폭력/혐오·연락처)를 남긴다.
+- 운영자 지정은 대시보드 SQL 로만: `insert into public.admins (user_id) select id from auth.users where email = '<운영자 이메일>';` (로컬·테스트 브랜치 시드에서는 민준 테스트 계정이 운영자)
+- 권한 검사는 DB 함수(`admin_photo_queue`·`admin_decide_photo`)가 하고, `admin-photo-queue` 함수는 그 결과에 든 사진만 서명 URL 로 내준다.
+
 ## 웹 테스트 빌드 (Supabase 브랜치)
 
 운영 DB 와 분리된 Supabase 브랜치(`web-test`)에 시드를 넣고, Expo 웹 빌드를 별도 Vercel 프로젝트로 띄운다. 빌드 설정은 `apps/mobile/vercel.json`.

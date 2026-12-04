@@ -48,6 +48,8 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         {/* 대화방은 자체 헤더(상대 · 현지 시각 · 번역 토글 · 신고)를 그린다 */}
         <Stack.Screen name="chat/[id]" />
+        {/* 운영자 사진 검수 — 진입 버튼은 운영자에게만 보이고, 데이터 접근은 DB 가 운영자인지 확인한다 */}
+        <Stack.Screen name="admin/photos" />
       </Stack.Protected>
     </Stack>
   );

@@ -80,7 +80,7 @@ async function moderate(photoId: string): Promise<Result> {
   if (outcome.status !== "pending") {
     const { error: upErr } = await db
       .from("photos")
-      .update({ moderation_status: outcome.status })
+      .update({ moderation_status: outcome.status, rejection_reason: outcome.reason })
       .eq("id", photo.id)
       .eq("moderation_status", "pending");
     if (upErr) throw upErr;

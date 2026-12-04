@@ -428,6 +428,7 @@ export type Database = {
           created_at: string;
           flags: Database["public"]["Enums"]["safety_flag"][];
           id: string;
+          labels: string[];
           message_id: string | null;
           photo_id: string | null;
           priority: number;
@@ -443,6 +444,7 @@ export type Database = {
           created_at?: string;
           flags?: Database["public"]["Enums"]["safety_flag"][];
           id?: string;
+          labels?: string[];
           message_id?: string | null;
           photo_id?: string | null;
           priority?: number;
@@ -457,6 +459,7 @@ export type Database = {
           created_at?: string;
           flags?: Database["public"]["Enums"]["safety_flag"][];
           id?: string;
+          labels?: string[];
           message_id?: string | null;
           photo_id?: string | null;
           priority?: number;
@@ -505,6 +508,7 @@ export type Database = {
           moderation_status: Database["public"]["Enums"]["moderation_status"];
           position: number;
           r2_key: string;
+          rejection_reason: string | null;
           user_id: string;
         };
         ComputedFields: never;
@@ -515,6 +519,7 @@ export type Database = {
           moderation_status?: Database["public"]["Enums"]["moderation_status"];
           position?: number;
           r2_key: string;
+          rejection_reason?: string | null;
           user_id: string;
         };
         Update: {
@@ -524,6 +529,7 @@ export type Database = {
           moderation_status?: Database["public"]["Enums"]["moderation_status"];
           position?: number;
           r2_key?: string;
+          rejection_reason?: string | null;
           user_id?: string;
         };
         Relationships: [
@@ -1013,6 +1019,26 @@ export type Database = {
       };
     };
     Functions: {
+      admin_decide_photo: { Args: { p_approve: boolean; p_queue_id: string; p_reason?: string }; Returns: undefined };
+      admin_photo_queue: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          age: number | null;
+          ai_summary: string | null;
+          country: string | null;
+          gender: string | null;
+          labels: string[];
+          nickname: string | null;
+          photo_id: string;
+          photo_position: number;
+          priority: number;
+          queue_id: string;
+          queued_at: string;
+          r2_key: string;
+          reference_keys: string[];
+          user_id: string;
+        }[];
+      };
       can_send_in_conversation: { Args: { cid: string }; Returns: boolean };
       consume_translation_quota: { Args: { uid: string }; Returns: boolean };
       current_plan: { Args: { uid: string }; Returns: string };
@@ -1022,6 +1048,7 @@ export type Database = {
       is_conversation_member: { Args: { cid: string }; Returns: boolean };
       is_enabled_market: { Args: { c: string }; Returns: boolean };
       is_match_member: { Args: { mid: string }; Returns: boolean };
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       is_verified_active: { Args: { uid: string }; Returns: boolean };
       my_entitlements: { Args: Record<PropertyKey, never>; Returns: Json };
       received_likes_count: { Args: Record<PropertyKey, never>; Returns: number };
