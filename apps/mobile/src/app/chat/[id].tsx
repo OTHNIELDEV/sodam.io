@@ -1,9 +1,13 @@
 import type { ReportReason, SafetyFlag } from "@sodam/shared";
+import { FlashList } from "@shopify/flash-list";
+import { randomUUID } from "expo-crypto";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View, type ScrollViewProps } from "react-native";
+import { KeyboardGestureArea, KeyboardStickyView, type KeyboardChatScrollViewRef } from "react-native-keyboard-controller";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "@/components/avatar";
+import { ChatScrollView } from "@/components/chat-scroll-view";
 import { Icon } from "@/components/icon";
 import { MessageBubble, SafetyNotice, type ChatMessage } from "@/components/message-bubble";
 import type { PublicProfile } from "@/components/profile-card";
@@ -20,6 +24,43 @@ const PAGE = 50;
 const PENDING_MS = 30_000;
 
 type Conv = { otherId: string; matchedAt: string; closed: boolean };
+
+const MESSAGE_COLUMNS = "id, sender_id, body, created_at, read_at, source_lang, safety_flags, message_translations(text, cultural_note, target_lang)";
+const INPUT_ID = "chat-input";
+
+type MessageRow = {
+  id: string;
+  sender_id: string;
+  body: string | null;
+  created_at: string;
+  read_at: string | null;
+  source_lang: string | null;
+  safety_flags: string[];
+  message_translations?: { text: string; cultural_note: string | null; target_lang: string }[];
+};
+
+/** 서버 행 → 말풍선. status 를 undefined 로 명시해 같은 id 의 '보내는 중' 표시를 지운다 */
+function toMessage(m: MessageRow, lang: string): ChatMessage {
+  const tr = m.message_translations?.find((x) => x.target_lang === lang);
+  return {
+    id: m.id,
+    sender_id: m.sender_id,
+    body: m.body,
+    created_at: m.created_at,
+    read_at: m.read_at,
+    source_lang: m.source_lang,
+    safety_flags: (m.safety_flags ?? []) as SafetyFlag[],
+    ...(tr ? { translation: { text: tr.text, cultural_note: tr.cultural_note } } : {}),
+    status: undefined,
+  };
+}
+
+/** 오래된 → 최신 순. 서버에 아직 없는 내 메시지는 기기 시계와 상관없이 항상 맨 아래 */
+function byTime(a: ChatMessage, b: ChatMessage) {
+  const pa = a.status ? 1 : 0;
+  const pb = b.status ? 1 : 0;
+  return pa !== pb ? pa - pb : a.created_at.localeCompare(b.created_at);
+}
 
 /**
  * 대화방 (디자인 캔버스 '③ 대화방 — 같은 대화, 다른 언어') — 제안서 7장 '메시지 전송 흐름'
@@ -38,12 +79,17 @@ export default function ChatRoom() {
   const [conv, setConv] = useState<Conv | null>(null);
   const [other, setOther] = useState<PublicProfile | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [hasOlder, setHasOlder] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
+  const [composerHeight, setComposerHeight] = useState(64);
   const [showTr, setShowTr] = useState(profile?.translation_enabled ?? true);
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [reporting, setReporting] = useState(false);
   const ids = useRef(new Set<string>());
+  const scrollRef = useRef<KeyboardChatScrollViewRef | null>(null);
+  const scrollToEndAfterRender = useRef(false);
+  const insets = useSafeAreaInsets();
   // '번역 중' 표시와 상대 현지 시각을 위한 시계 (렌더 중 Date.now() 호출 금지)
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -55,7 +101,7 @@ export default function ChatRoom() {
     setMessages((cur) => {
       const map = new Map(cur.map((m) => [m.id, m]));
       for (const m of incoming) map.set(m.id, { ...map.get(m.id), ...m });
-      const list = [...map.values()].sort((a, b) => b.created_at.localeCompare(a.created_at));
+      const list = [...map.values()].sort(byTime);
       ids.current = new Set(list.map((m) => m.id));
       return list;
     });
@@ -66,7 +112,7 @@ export default function ChatRoom() {
     await supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("conversation_id", id).neq("sender_id", me).is("read_at", null);
   }, [id, me]);
 
-  // 초기 로드
+  // 대화방 정보 (상대 · 매칭 시각 · 종료 여부)
   useEffect(() => {
     (async () => {
       const { data: c } = await supabase
@@ -74,36 +120,56 @@ export default function ChatRoom() {
         .select("matches!inner(user_a, user_b, closed_at, matched_at)")
         .eq("id", id)
         .single();
-      if (c) {
-        const otherId = c.matches.user_a === me ? c.matches.user_b : c.matches.user_a;
-        setConv({ otherId, matchedAt: c.matches.matched_at, closed: !!c.matches.closed_at });
-        const profiles = await profilesByIds([otherId]);
-        setOther(profiles.get(otherId) ?? null);
-      }
-      const { data } = await supabase
-        .from("messages")
-        .select("id, sender_id, body, created_at, read_at, source_lang, safety_flags, message_translations(text, cultural_note, target_lang)")
-        .eq("conversation_id", id)
-        .order("created_at", { ascending: false })
-        .limit(PAGE);
-      upsert(
-        (data ?? []).map((m) => {
-          const tr = m.message_translations.find((x) => x.target_lang === myLang);
-          return {
-            id: m.id,
-            sender_id: m.sender_id,
-            body: m.body,
-            created_at: m.created_at,
-            read_at: m.read_at,
-            source_lang: m.source_lang,
-            safety_flags: m.safety_flags as SafetyFlag[],
-            translation: tr ? { text: tr.text, cultural_note: tr.cultural_note } : undefined,
-          };
-        }),
-      );
-      await markRead();
+      if (!c) return;
+      const otherId = c.matches.user_a === me ? c.matches.user_b : c.matches.user_a;
+      setConv({ otherId, matchedAt: c.matches.matched_at, closed: !!c.matches.closed_at });
+      const profiles = await profilesByIds([otherId]);
+      setOther(profiles.get(otherId) ?? null);
     })();
-  }, [id, me, myLang, upsert, markRead]);
+  }, [id, me]);
+
+  /**
+   * 최근 메시지 한 페이지를 받아 합친다. 처음 열 때와 앱이 다시 앞으로 올 때 모두 쓴다.
+   * 백그라운드에서는 Realtime 소켓이 끊길 수 있어, 그 사이 온 메시지·번역·읽음 표시를 여기서 메운다.
+   */
+  const refresh = useCallback(async () => {
+    const { data } = await supabase
+      .from("messages")
+      .select(MESSAGE_COLUMNS)
+      .eq("conversation_id", id)
+      .order("created_at", { ascending: false })
+      .limit(PAGE);
+    if (!data) return;
+    if (ids.current.size === 0 && data.length < PAGE) setHasOlder(false);
+    upsert(data.map((m) => toMessage(m, myLang)));
+    await markRead();
+  }, [id, myLang, upsert, markRead]);
+
+  useEffect(() => {
+    void refresh();
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refresh();
+    });
+    return () => sub.remove();
+  }, [refresh]);
+
+  /** 위로 스크롤하면 이전 메시지를 이어서 불러온다. 위치 유지는 FlashList 가 맡는다 */
+  async function loadOlder() {
+    const oldest = messages.find((m) => !m.status);
+    if (!oldest || !hasOlder || loadingOlder) return;
+    setLoadingOlder(true);
+    const { data } = await supabase
+      .from("messages")
+      .select(MESSAGE_COLUMNS)
+      .eq("conversation_id", id)
+      .lt("created_at", oldest.created_at)
+      .order("created_at", { ascending: false })
+      .limit(PAGE);
+    setLoadingOlder(false);
+    if (!data) return;
+    if (data.length < PAGE) setHasOlder(false);
+    upsert(data.map((m) => toMessage(m, myLang)));
+  }
 
   // 실시간 구독 (RLS 가 그대로 적용되어 내 대화방 행만 도착)
   useEffect(() => {
@@ -113,7 +179,7 @@ export default function ChatRoom() {
         const m = payload.new as ChatMessage & { conversation_id: string };
         if (!m?.id) return;
         upsert([
-          { id: m.id, sender_id: m.sender_id, body: m.body, created_at: m.created_at, read_at: m.read_at, source_lang: m.source_lang, safety_flags: m.safety_flags ?? [] },
+          { id: m.id, sender_id: m.sender_id, body: m.body, created_at: m.created_at, read_at: m.read_at, source_lang: m.source_lang, safety_flags: m.safety_flags ?? [], status: undefined },
         ]);
         if (payload.eventType === "INSERT" && m.sender_id !== me) void markRead();
       })
@@ -132,22 +198,59 @@ export default function ChatRoom() {
     };
   }, [id, me, myLang, upsert, markRead, reloadEnt]);
 
-  async function send() {
-    const body = draft.trim();
-    if (!body || sending) return;
-    setSending(true);
-    setDraft("");
+  // 내가 보낸 직후에는 위로 스크롤해 있었더라도 맨 아래로 (새 말풍선이 그려진 다음 프레임에)
+  useEffect(() => {
+    if (!scrollToEndAfterRender.current) return;
+    scrollToEndAfterRender.current = false;
+    requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+  }, [messages]);
+
+  /**
+   * 낙관적 전송: 기기에서 만든 id 로 말풍선을 바로 그리고, 저장은 뒤에서 한다.
+   * 같은 id 로 다시 보내면 중복 저장 대신 기본키 충돌(23505)이 나므로 재시도해도 메시지가 두 번 생기지 않는다.
+   */
+  async function deliver(message: ChatMessage) {
     const { data, error } = await supabase
       .from("messages")
-      .insert({ conversation_id: id, sender_id: me, body, type: "text" })
-      .select("id, sender_id, body, created_at, read_at, source_lang, safety_flags")
+      .insert({ id: message.id, conversation_id: id, sender_id: me, body: message.body, type: "text" })
+      .select(MESSAGE_COLUMNS)
       .single();
-    setSending(false);
-    if (error) {
-      setDraft(body);
-      return Alert.alert(error.message);
+    if (data) return upsert([toMessage(data, myLang)]);
+    if (error?.code === "23505") {
+      // 앞선 시도가 저장은 됐는데 응답만 못 받은 경우
+      const { data: saved } = await supabase.from("messages").select(MESSAGE_COLUMNS).eq("id", message.id).single();
+      if (saved) return upsert([toMessage(saved, myLang)]);
     }
-    upsert([{ ...data, safety_flags: data.safety_flags as SafetyFlag[] }]);
+    setMessages((cur) => cur.map((m) => (m.id === message.id && m.status ? { ...m, status: "failed" } : m)));
+  }
+
+  function send() {
+    const body = draft.trim();
+    if (!body) return;
+    setDraft("");
+    const message: ChatMessage = {
+      id: randomUUID(),
+      sender_id: me,
+      body,
+      created_at: new Date().toISOString(),
+      read_at: null,
+      source_lang: null,
+      safety_flags: [],
+      status: "sending",
+    };
+    scrollToEndAfterRender.current = true;
+    upsert([message]);
+    void deliver(message);
+  }
+
+  function retry(message: ChatMessage) {
+    setMessages((cur) => cur.map((m) => (m.id === message.id ? { ...m, status: "sending" } : m)));
+    void deliver(message);
+  }
+
+  function discard(message: ChatMessage) {
+    setMessages((cur) => cur.filter((m) => m.id !== message.id));
+    ids.current.delete(message.id);
   }
 
   /** 신고(증거: 상대 메시지 최근 30건) + 차단을 한 번에 */
@@ -176,6 +279,11 @@ export default function ChatRoom() {
       : tf("chat.quotaFree", { used: Math.min(ent.translations_used_today, ent.daily_translations), limit: ent.daily_translations });
   const local = other ? localTimeIn(other.country, now) : null;
   const subtitle = other ? [countryName(other.country), local ? tf("chat.local", { time: local }) : null].filter(Boolean).join(" · ") : "";
+
+  const renderScroll = useCallback(
+    (props: ScrollViewProps) => <ChatScrollView {...props} bottomOffset={insets.bottom} scrollRef={scrollRef} />,
+    [insets.bottom],
+  );
 
   const pending = (m: ChatMessage) =>
     !quotaOut && !m.translation && m.source_lang !== myLang && now - new Date(m.created_at).getTime() < PENDING_MS;
@@ -212,14 +320,22 @@ export default function ChatRoom() {
         <IconButton icon="more" label={t("chat.more")} variant="plain" onPress={() => setReporting(true)} disabled={!conv} />
       </View>
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-        <FlatList
-          inverted
+      <KeyboardGestureArea style={{ flex: 1 }} interpolator="ios" offset={composerHeight} textInputNativeID={INPUT_ID}>
+        <FlashList
           data={messages}
           keyExtractor={(m) => m.id}
+          extraData={{ showTr, dismissed, now, ent, conv }}
+          // 최신 메시지가 아래에서 시작 · 이전 메시지를 위에 붙여도 보던 자리 유지 ·
+          // 아래 근처에 있으면 새 메시지나 늦게 도착한 번역으로 말풍선이 커질 때 따라 내려간다
+          maintainVisibleContentPosition={{ startRenderingFromBottom: true, autoscrollToBottomThreshold: 0.2 }}
+          onStartReached={loadOlder}
+          onStartReachedThreshold={0.5}
+          renderScrollComponent={renderScroll}
           contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: space.md }}
-          ListFooterComponent={
-            conv ? (
+          ListHeaderComponent={
+            loadingOlder ? (
+              <ActivityIndicator color={colors.inkMuted} style={{ marginVertical: space.md }} />
+            ) : conv && !hasOlder ? (
               <View style={{ alignItems: "center", gap: space.md, marginBottom: space.sm }}>
                 <View style={styles.matchedNote}>
                   <Icon name="heart" size={12} color={colors.primary} />
@@ -227,7 +343,7 @@ export default function ChatRoom() {
                 </View>
                 {messages.length === 0 ? <Text style={[type.muted, { textAlign: "center", marginHorizontal: space.xl, lineHeight: 22 }]}>{t("chat.firstHint")}</Text> : null}
               </View>
-            ) : undefined
+            ) : null
           }
           renderItem={({ item }) => {
             const mine = item.sender_id === me;
@@ -247,34 +363,40 @@ export default function ChatRoom() {
                   translationPending={pending(item)}
                   showRead={!!ent?.read_receipts}
                   isOpener={!!conv && new Date(item.created_at) < new Date(conv.matchedAt)}
+                  onRetry={() => retry(item)}
+                  onDiscard={() => discard(item)}
                 />
               </View>
             );
           }}
         />
 
-        {conv?.closed ? (
-          <Text style={[type.muted, { textAlign: "center", padding: space.lg }]}>{t("chat.closed")}</Text>
-        ) : (
-          <View style={styles.composer}>
-            {quotaOut ? <Text style={styles.quotaOut}>{t("chat.quota")}</Text> : null}
-            <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
-              <TextInput
-                accessibilityLabel={t("chat.placeholder")}
-                style={styles.input}
-                value={draft}
-                onChangeText={setDraft}
-                placeholder={t("chat.placeholder")}
-                placeholderTextColor={colors.inkMuted}
-                multiline
-                maxLength={2000}
-              />
-              <IconButton icon="arrowUp" label={t("chat.send")} variant="primary" onPress={send} disabled={!draft.trim() || sending} />
+        {/* 입력창은 키보드에 붙어 같은 프레임으로 움직인다. 열렸을 때는 하단 안전 영역만큼 덜 올라간다 */}
+        <KeyboardStickyView offset={{ opened: insets.bottom }} onLayout={(e) => setComposerHeight(e.nativeEvent.layout.height)}>
+          {conv?.closed ? (
+            <Text style={[type.muted, styles.closed]}>{t("chat.closed")}</Text>
+          ) : (
+            <View style={styles.composer}>
+              {quotaOut ? <Text style={styles.quotaOut}>{t("chat.quota")}</Text> : null}
+              <View style={{ flexDirection: "row", alignItems: "flex-end", gap: space.sm }}>
+                <TextInput
+                  nativeID={INPUT_ID}
+                  accessibilityLabel={t("chat.placeholder")}
+                  style={styles.input}
+                  value={draft}
+                  onChangeText={setDraft}
+                  placeholder={t("chat.placeholder")}
+                  placeholderTextColor={colors.inkMuted}
+                  multiline
+                  maxLength={2000}
+                />
+                <IconButton icon="arrowUp" label={t("chat.send")} variant="primary" onPress={send} disabled={!draft.trim()} />
+              </View>
+              {quotaLine ? <Text style={[type.small, { fontSize: 11, textAlign: "center" }]}>{quotaLine}</Text> : null}
             </View>
-            {quotaLine ? <Text style={[type.small, { fontSize: 11, textAlign: "center" }]}>{quotaLine}</Text> : null}
-          </View>
-        )}
-      </KeyboardAvoidingView>
+          )}
+        </KeyboardStickyView>
+      </KeyboardGestureArea>
 
       <ReportSheet visible={reporting} name={partner.name} onClose={() => setReporting(false)} onSubmit={reportAndBlock} />
     </SafeAreaView>
@@ -297,6 +419,7 @@ const styles = StyleSheet.create({
   trOn: { backgroundColor: colors.primaryTint },
   trOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   matchedNote: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.sand },
+  closed: { textAlign: "center", padding: space.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
   composer: { gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.sm, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface },
   input: {
     flex: 1,

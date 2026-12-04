@@ -1,5 +1,5 @@
 import { SAFETY_WARNINGS, type SafetyFlag } from "@sodam/shared";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import { Button } from "@/components/ui";
@@ -15,6 +15,8 @@ export type ChatMessage = {
   source_lang?: string | null;
   safety_flags: SafetyFlag[];
   translation?: { text: string; cultural_note: string | null };
+  /** 내가 보낸 메시지가 아직 서버에 저장되지 않음 (낙관적 표시). 저장되면 사라진다 */
+  status?: "sending" | "failed";
 };
 
 type Props = {
@@ -29,6 +31,9 @@ type Props = {
   showRead: boolean;
   /** 매칭 시각보다 앞선 메시지 = 좋아요와 함께 보낸 인사 메시지 */
   isOpener: boolean;
+  /** 전송 실패한 내 메시지 다시 보내기 · 지우기 */
+  onRetry?: () => void;
+  onDiscard?: () => void;
 };
 
 /**
@@ -36,7 +41,7 @@ type Props = {
  * 받은 메시지: 원문 → 점선 → 내 언어 번역 → 문화 노트. 원문을 먼저 두어 언어 교환에 쓰기 좋게 한다.
  * 보낸 메시지: 원문만 — 상대가 읽을 번역은 상대 기기에서 보인다.
  */
-export function MessageBubble({ message, mine, partner, showTranslation, translationPending, showRead, isOpener }: Props) {
+export function MessageBubble({ message, mine, partner, showTranslation, translationPending, showRead, isOpener, onRetry, onDiscard }: Props) {
   const time = formatTime(message.created_at);
   const tr = message.translation;
 
@@ -44,10 +49,25 @@ export function MessageBubble({ message, mine, partner, showTranslation, transla
     return (
       <View style={styles.mineWrap}>
         {isOpener ? <Text style={styles.openerTag}>{t("chat.openerTag")}</Text> : null}
-        <View style={[styles.bubble, styles.mine]}>
+        <View style={[styles.bubble, styles.mine, message.status === "sending" && { opacity: 0.7 }, message.status === "failed" && styles.mineFailed]}>
           <Text style={[styles.text, { color: "#FFFFFF" }]}>{message.body}</Text>
         </View>
-        <Text style={[styles.meta, { paddingRight: 4 }]}>{showRead && message.read_at ? `${t("chat.read")} · ${time}` : time}</Text>
+        {message.status === "failed" ? (
+          <View style={styles.failedRow} accessibilityRole="alert">
+            <Icon name="alert" size={13} color={colors.danger} />
+            <Text style={[styles.meta, { color: colors.danger }]}>{t("chat.failed")}</Text>
+            <Pressable accessibilityRole="button" onPress={onRetry} hitSlop={8}>
+              <Text style={styles.failedAction}>{t("chat.retry")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={onDiscard} hitSlop={8}>
+              <Text style={[styles.failedAction, { color: colors.inkMuted }]}>{t("chat.discard")}</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <Text style={[styles.meta, { paddingRight: 4 }]}>
+            {message.status === "sending" ? t("chat.sending") : showRead && message.read_at ? `${t("chat.read")} · ${time}` : time}
+          </Text>
+        )}
       </View>
     );
   }
@@ -120,6 +140,9 @@ const styles = StyleSheet.create({
   theirsWrap: { flexDirection: "row", alignItems: "flex-start", gap: space.sm, maxWidth: "86%", marginVertical: 5 },
   bubble: { paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18 },
   mine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
+  mineFailed: { backgroundColor: colors.inkMuted },
+  failedRow: { flexDirection: "row", alignItems: "center", gap: 6, paddingRight: 4 },
+  failedAction: { fontSize: 12, fontWeight: "700", color: colors.primary },
   theirs: { backgroundColor: colors.bubbleTheirs, borderBottomLeftRadius: 6, gap: space.sm },
   text: { fontSize: 15, lineHeight: 22, color: colors.ink },
   translation: { gap: 3, paddingTop: space.sm, borderTopWidth: 1, borderTopColor: colors.dashed },

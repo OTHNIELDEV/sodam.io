@@ -17,6 +17,7 @@
 
 ## 메시지 한 통의 흐름
 
+0. 앱은 기기에서 만든 UUID로 말풍선을 먼저 그린다(낙관적 전송, '보내는 중'). 같은 id로 재시도하면 기본키 충돌(23505)이 나므로 중복 저장되지 않는다. 앱이 다시 앞으로 오면 최근 50건을 다시 받아 Realtime 공백을 메운다
 1. 앱이 `messages`에 INSERT → RLS `can_send_in_conversation()`이 참여자·매치 유지·상호 차단 없음·본인 계정 활성을 확인
 2. Realtime이 원문을 상대에게 즉시 전달 (번역을 기다리지 않음)
 3. `messages` INSERT 트리거 → `pg_net` 비동기 호출 → `translate-message` (URL·공유 비밀은 Vault, `20261203000300_wiring.sql`)

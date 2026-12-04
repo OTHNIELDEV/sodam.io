@@ -104,6 +104,21 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 - 브랜치에는 번역 비밀(Vault·`ANTHROPIC_API_KEY`)이 없어 새 메시지는 번역되지 않는다. 시드 대화(민준 ↔ Minh Anh)에는 번역을 미리 넣어 두었다
 - 새로 만든 DB(브랜치·재구축)는 기본 권한이 없으므로 테이블 권한은 `20261204000200_explicit_grants.sql` 이 명시적으로 준다
 
+## 앱 빌드 (EAS · iOS·Android 동시)
+
+설정은 `apps/mobile/eas.json`. 처음 한 번 `apps/mobile` 에서 `npx eas-cli@latest init` 으로 Expo 프로젝트를 연결한다 (`app.json` 에 projectId 가 추가됨). 이후 명령도 모두 `apps/mobile` 에서 실행한다.
+
+| 프로필 | 용도 | 명령 |
+| --- | --- | --- |
+| `development` | 개발 빌드 (dev client). JS 는 PC 의 `pnpm dev:mobile` 에서 받고, Supabase 주소는 로컬 `.env` 를 쓴다 | `npx eas-cli@latest build --profile development --platform all` |
+| `development-simulator` | iOS 시뮬레이터용 개발 빌드 | `npx eas-cli@latest build --profile development-simulator --platform ios` |
+| `preview` | 실기기 테스트용 (Android .apk, iOS 애드혹 — 기기 UDID 등록 필요) · 운영 Supabase | `npx eas-cli@latest build --profile preview --platform all` |
+| `production` | 스토어 제출용 (.aab / App Store). 빌드 번호는 EAS 가 자동 증가 | `npx eas-cli@latest build --profile production --platform all` |
+
+- `preview`·`production` 은 `eas.json` 의 `env` 로 운영 Supabase URL·publishable key(공개값)를 넣는다. `EXPO_PUBLIC_TEST_PASSWORD` 는 넣지 않는다.
+- 네이티브 라이브러리(`react-native-keyboard-controller`·`@shopify/flash-list`·`expo-crypto` 등)를 더하거나 바꾸면 Expo Go 로는 열리지 않으니 `development` 빌드를 다시 만든다.
+- 각 프로필에 `channel` 이 잡혀 있다. JS 만 바꾼 수정을 심사 없이 배포하려면 `npx expo install expo-updates` 후 `eas update --channel <프로필>` 을 쓴다 (아직 미설치).
+
 ## 검증 명령
 
 | 명령 | 내용 |
@@ -155,4 +170,4 @@ Supabase Dashboard → Edge Functions → Secrets:
 2. Vault 에 `sodam_project_url`(프로젝트 URL)·`sodam_db_webhook_secret`(임의값) 등록 — 없으면 번역 트리거는 아무것도 보내지 않는다
 3. `supabase functions deploy` (verify_jwt 는 `supabase/config.toml` 기준) → 위 시크릿 입력
 4. Vercel: 루트 `apps/web`, Node 22, `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_SITE_URL`
-5. EAS: `npx eas-cli@latest build --profile development`
+5. EAS: `apps/mobile` 에서 `npx eas-cli@latest init` → `npx eas-cli@latest build --profile development --platform all` (위 '앱 빌드' 참고)

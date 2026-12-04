@@ -13,6 +13,7 @@ const ICONS = {
   translate: { ios: "character.bubble", android: "translate", web: "translate" },
   verified: { ios: "checkmark.shield.fill", android: "verified_user", web: "verified_user" },
   shieldAlert: { ios: "exclamationmark.shield", android: "gpp_maybe", web: "gpp_maybe" },
+  alert: { ios: "exclamationmark.circle", android: "error", web: "error" },
   lock: { ios: "lock.fill", android: "lock", web: "lock" },
   globe: { ios: "globe", android: "language", web: "language" },
   bulb: { ios: "lightbulb", android: "lightbulb", web: "lightbulb" },
