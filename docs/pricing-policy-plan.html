@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>소담 요금·운영 정책안</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: 의사결정용 기획서. 결론 먼저, 표는 정확하게
+   IDEA 대화방 상단의 '담 미터' — 한 사람에게 쓰는 돈이 어디서 멈추는지 보여주는 영수증
+   PICTURE 같은 단가에서 '상한 없는 종량제'와 '소담 상한제'의 누적 비용 곡선, 하루 대화량 슬라이더로 움직임
+   COLOUR 소담 브랜드: 딥 그린 #1F4D45 바탕 띠, 살구 #F4A261 강조, 흰 본문; 밤에는 녹흑
+   TYPE Noto Sans KR 800 제목 + 400 본문 (Pretendard 대체)
+   LAYOUT 첫 화면: 초록 띠 안에 제목·결론 위, 그래프 전폭 아래. 폰에서는 제목→그래프→슬라이더 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a18);--ink:light-dark(#1c1c1c,#ecebe6);--mut:light-dark(#5b5b57,#a9aea9);--line:light-dark(#e6decf,#2a3a36);--g:#1F4D45;--gi:light-dark(#1F4D45,#7fc4b3);--a:#F4A261;--ad:light-dark(#b8611f,#F4A261);--soft:light-dark(#f3f7f5,#15241f);--warn:light-dark(#fff4e5,#2b2116);--red:light-dark(#B42318,#ff8a7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.w{max-width:1120px;margin:0 auto}
+.hero{background:#1F4D45;color:#f6f3ec}
+:root[data-theme=dark] .hero{background:#12302a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero{background:#12302a}}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.1;letter-spacing:-.02em;margin:0 0 14px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(22px,2.8vw,28px);line-height:1.25;letter-spacing:-.01em;margin:0 0 10px;font-weight:800;text-wrap:balance}
+h3{font-size:18px;margin:26px 0 8px;font-weight:700}
+p{margin:0 0 12px;max-width:72ch}
+.lead{font-size:clamp(17px,1.9vw,19px);max-width:62ch;color:#e3ece8}
+.note{font-size:13.5px;color:var(--mut)}
+.hero .note{color:#b9cdc7}
+.panel .note{color:#5b5b57}
+:root[data-theme=dark] .panel .note{color:#a9aea9}
+.flag{display:inline-block;background:#F4A261;color:#1c1c1c;font-weight:700;font-size:13.5px;padding:3px 10px;border-radius:999px;margin-bottom:14px}
+.panel{background:#fbfaf6;color:#1c1c1c;border-radius:18px;padding:18px 18px 12px;margin-top:22px}
+:root[data-theme=dark] .panel{background:#0c1513;color:#ecebe6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .panel{background:#0c1513;color:#ecebe6}}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:6px}
+.ctrl label{font-weight:700;font-size:15px}
+input[type=range]{width:min(360px,100%);accent-color:#F4A261;height:44px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px 18px;margin:6px 0 4px}
+.read b{display:block;font-size:clamp(22px,3vw,30px);line-height:1.15;white-space:nowrap}
+.read span{font-size:13.5px;color:inherit;opacity:.75}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px "Noto Sans KR",sans-serif;paint-order:stroke;stroke:#fbfaf6;stroke-width:4px}
+:root[data-theme=dark] svg text{stroke:#0c1513}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) svg text{stroke:#0c1513}}
+nav.scroll{display:flex;gap:6px 16px;flex-wrap:nowrap;overflow-x:auto;padding:10px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);font-size:14.5px}
+nav a{color:var(--gi);text-decoration:none;white-space:nowrap;flex:none;padding:6px 0}
+nav a:hover{text-decoration:underline}
+@media(min-width:900px){nav.scroll{position:sticky;top:0;z-index:5}}
+section{border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0 6px}
+th,td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13.5px;color:var(--mut);font-weight:700;background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.keep{background:color-mix(in srgb,var(--g) 14%,transparent);color:var(--gi)}
+.mod{background:color-mix(in srgb,#F4A261 26%,transparent);color:var(--ad)}
+.drop{background:color-mix(in srgb,#B42318 14%,transparent);color:var(--red)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px}
+.card{background:var(--soft);border-radius:14px;padding:16px 18px}
+.card h3{margin-top:0}
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin:14px 0 8px;counter-reset:s}
+.flow div{position:relative;padding:14px 16px 14px 16px;background:var(--soft);border-right:3px solid var(--bg)}
+.flow div:first-child{border-radius:14px 0 0 14px}.flow div:last-child{border-radius:0 14px 14px 0;border-right:0}
+.flow b{display:block;color:var(--gi);font-size:15px}
+.flow small{font-size:13.5px;color:var(--mut);display:block;margin-top:4px;line-height:1.5}
+@media(max-width:760px){.flow{grid-template-columns:minmax(0,1fr)}.flow div,.flow div:first-child,.flow div:last-child{border-radius:0;border-right:0;border-bottom:3px solid var(--bg)}.flow div:first-child{border-radius:14px 14px 0 0}.flow div:last-child{border-radius:0 0 14px 14px}}
+.say{border-left:3px solid #F4A261;padding:6px 0 6px 14px;margin:8px 0;font-weight:500}
+ul,ol{padding-left:1.25em;margin:6px 0 12px;max-width:76ch}
+li{margin:4px 0}
+.warnbox{background:var(--warn);border-radius:14px;padding:14px 18px;margin:12px 0}
+.next{background:#1F4D45;color:#f6f3ec}
+:root[data-theme=dark] .next{background:#12302a}
+.next a{color:#F4A261}
+code{font-size:14px;overflow-wrap:anywhere;background:var(--soft);padding:1px 5px;border-radius:5px}
+@media(max-width:600px){table{font-size:13.5px}th,td{padding:7px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:14px;border:0;padding:3px 0;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:700;text-align:left;flex:none;max-width:42%}.stack td.n{white-space:normal}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="w">
+<span class="flag">결정 필요 · 2026-12-03 확정한 '대화 무과금' 원칙을 바꾸는 안</span>
+<h1>데이톡의 충전형 과금은 따르고, 반감의 원인 네 가지는 규칙으로 막는다</h1>
+<p class="lead">재화 '담'을 충전해 대화에 쓰는 데이톡식 종량 과금을 도입합니다. 다만 <b>답장이 와야만 차감</b>하고, <b>대화방마다 하루·누적 상한</b>을 두며, 성별 대신 <b>먼저 다가간 사람</b>이 내고, 상대에게 <b>돈으로 보상하지 않습니다</b>.</p>
+<div class="panel">
+<div class="ctrl">
+<label for="turns">한 사람과 하루에 주고받는 대화 턴</label>
+<input id="turns" type="range" min="2" max="30" step="1" value="14" aria-describedby="turnsOut">
+<output id="turnsOut" style="font-weight:800;font-size:18px">14턴</output>
+</div>
+<div class="read">
+<div><b id="rS">-</b><span>소담 상한제, 30일 누적</span></div>
+<div><b id="rD">-</b><span>상한 없는 종량제, 30일 누적</span></div>
+<div><b id="rF">-</b><span>이 대화방이 평생 무료가 되는 날</span></div>
+</div>
+<div class="fig" id="fig" role="img" aria-label="한 사람과 30일간 대화할 때 누적 비용 비교"><svg id="chart"></svg></div>
+<p class="note" style="margin-top:6px">두 선 모두 같은 단가(답장 1턴 = 5담, 1담 ≈ 9원)로 계산했습니다. 데이톡의 실제 메시지당 핀 수는 공개 자료로 확인하지 못해, 단가 차이가 아닌 '상한 규칙'의 효과만 비교합니다.</p>
+</div>
+</div>
+</header>
+
+<nav class="scroll" aria-label="목차">
+<a href="#keep">무엇을 따르나</a><a href="#price">요금표</a><a href="#rule">과금 규칙</a><a href="#who">누가 내나</a><a href="#safe">안심 장치</a><a href="#ops">운영 정책</a><a href="#money">수익 추정</a><a href="#risk">리스크</a><a href="#build">구현 영향</a><a href="#roll">출시 단계</a><a href="#decide">결정 사항</a>
+</nav>
+
+<main>
+<section class="band" id="keep"><div class="w">
+<h2>데이톡에서 가져오는 것은 '충전과 차감'이고, 버리는 것은 '불신을 만드는 구조'입니다</h2>
+<p>데이톡은 남성이 핀을 충전해 대화하고 여성은 무료로 대화하며 포인트를 적립받는 구조로, 2025년 매출 154.7억 원을 냈지만 같은 해 매출은 8.7%, 영업이익은 34.1% 줄었습니다. 리뷰 불만의 다수는 이 과금 구조 자체를 향합니다. 아래 표는 데이톡 정책 항목별로 계승·변형·폐기를 정리한 것입니다.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>데이톡 정책</th><th>사용자 반감</th><th>소담 정책</th><th>판단</th></tr></thead>
+<tbody id="keepRows"></tbody>
+</table></div>
+<p class="note">데이톡 항목은 공개된 스토어 정보·리뷰·기업정보 사이트 기준이며, 앱을 직접 결제해 확인하지는 않았습니다(기존 제안서 2장과 같은 조사 범위).</p>
+</div></section>
+
+<section class="band" id="price"><div class="w">
+<h2>재화 '담'은 대량 구매일수록 싸고, 한 번에 59,000원을 넘게 결제할 수 없습니다</h2>
+<p>'담(談)'은 브랜드명 소담의 이야기 담 자입니다. 모든 차감 화면에 원화 환산액을 함께 표시합니다. 데이톡은 1,050핀 4,400원부터 119,000원까지 판매하고 핀당 4.2~4.9원으로 대량 할인이 거의 없습니다.</p>
+<div class="cols">
+<div>
+<h3>충전 패키지 (한국 스토어 기준)</h3>
+<div class="scroll"><table>
+<thead><tr><th>상품</th><th class="n">가격</th><th class="n">1담당</th><th class="n">기본 대비</th></tr></thead>
+<tbody id="packRows"></tbody>
+</table></div>
+<p class="note">베트남 스토어는 App Store·Play 국가별 가격 단계로 한국가의 약 50% 수준에서 시작해 베타 결제율로 조정합니다(가정).</p>
+</div>
+<div>
+<h3>어디에 쓰나</h3>
+<div class="scroll"><table>
+<thead><tr><th>항목</th><th class="n">담</th><th class="n">원화 환산</th></tr></thead>
+<tbody id="useRows"></tbody>
+</table></div>
+</div>
+</div>
+<h3>무료로 받는 담</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>지급 사유</th><th class="n">담</th><th>유효기간</th><th>비고</th></tr></thead>
+<tbody id="freeRows"></tbody>
+</table></div>
+<h3>구독은 '정액 충전'으로 바꿉니다</h3>
+<p>기존 플러스·프리미엄 요금제는 유지하되, 매일 담을 지급하는 정액 상품으로 성격을 바꿉니다. 메시지마다 돈이 나간다는 불안을 느끼는 사용자에게 예측 가능한 월 지출을 선택지로 줍니다.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>요금제</th><th class="n">월 요금</th><th>매일 지급</th><th>함께 제공</th><th class="n">지급분 가치</th></tr></thead>
+<tbody id="subRows"></tbody>
+</table></div>
+<p class="note">지급분 가치는 기본 패키지 단가(1담 9원)로 환산한 월 최대치입니다. 구독 지급분은 7일 뒤 소멸하며 결제 화면에 미리 고지합니다.</p>
+</div></section>
+
+<section class="band" id="rule"><div class="w">
+<h2>담은 상대가 답장해야 빠지고, 한 사람에게 쓰는 돈은 최대 1,000담(약 9,000원)에서 멈춥니다</h2>
+<p>과금 단위는 메시지가 아니라 '턴'입니다. 먼저 다가간 사람이 한 번 이상 보내고 상대가 답하면 1턴입니다. 여러 줄로 나눠 보내도, 상대가 길게 답해도 1턴은 5담입니다.</p>
+<div class="flow">
+<div><b>보낼 때 5담 예약</b><small>잔액에서 빠지지 않고 '예약'으로만 잡힘. 잔액이 5담 미만이면 충전 안내</small></div>
+<div><b>상대가 답하면 확정</b><small>그 순간 5담 차감. 상대의 다음 메시지들은 내가 다시 보낼 때까지 추가 차감 없음</small></div>
+<div><b>48시간 무응답이면 반환</b><small>예약 해제. 읽고 답하지 않은 상대 때문에 돈을 잃지 않음</small></div>
+<div><b>상한에 닿으면 무료</b><small>방마다 하루 60담, 누적 1,000담. 누적 상한 이후 그 방은 영구 무료</small></div>
+</div>
+<div class="cols">
+<div class="card"><h3>3단 상한</h3><ul>
+<li>매칭 후 첫 24시간: 양쪽 모두 무료(대화를 맛볼 시간)</li>
+<li>대화방별 하루 상한 60담(12턴, 약 540원). 그 이상은 그날 무료</li>
+<li>대화방별 누적 상한 1,000담(약 9,000원). 이후 영구 무료</li>
+</ul></div>
+<div class="card"><h3>차감하지 않는 것</h3><ul>
+<li>좋아요, 매칭, 상대(받은 쪽)의 모든 메시지</li>
+<li>번역(하루 500건 공정 사용 한도), 사진·음성 첨부</li>
+<li>신고·차단, 운영자 안내 메시지</li>
+<li>전송 실패나 번역 장애로 상대에게 닿지 않은 메시지</li>
+</ul></div>
+</div>
+<p class="say">대화방 상단 문구: "이 대화방에서 320 / 1,000담을 썼어요. 1,000담이 되면 이 방은 계속 무료예요."</p>
+</div></section>
+
+<section class="band" id="who"><div class="w">
+<h2>성별이 아니라 '먼저 다가간 사람'이 냅니다</h2>
+<p>데이톡의 남성 유료 구조는 수익 측면에서는 '대화를 원하는 쪽이 낸다'는 원리입니다. 같은 원리를 성별 조건 없이 적용하면 수익 분포는 비슷하게 유지하면서, 리뷰 반감의 1순위 원인과 성별 차등 요금 논란을 피할 수 있습니다.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>안</th><th>방식</th><th>장점</th><th>문제</th><th>판단</th></tr></thead>
+<tbody id="whoRows"></tbody>
+</table></div>
+<h3>개시자 판정 규칙</h3>
+<ul>
+<li>먼저 좋아요(또는 인사 메시지)를 보낸 사람이 개시자. 오늘의 추천에서 서로 좋아요를 눌렀다면 먼저 누른 사람</li>
+<li>개시자는 대화방 생성 시 한 번 정해지고 바뀌지 않습니다. 받은 쪽은 그 방에서 끝까지 무료</li>
+<li>같은 사람이 다른 방에서는 받은 쪽일 수 있으므로, 한 사용자가 '내는 사람' 또는 '안 내는 사람'으로 고정되지 않습니다</li>
+<li>매칭 화면에 "먼저 마음을 보낸 OO님이 이 대화의 비용을 내요"를 양쪽 모두에게 같은 문구로 보여줍니다</li>
+</ul>
+</div></section>
+
+<section class="band" id="safe"><div class="w">
+<h2>반감을 줄이는 안심 장치 여덟 가지는 데이톡 리뷰 불만에 하나씩 대응합니다</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>리뷰에서 반복되는 불만</th><th>소담의 장치</th><th>사용자에게 보이는 곳</th></tr></thead>
+<tbody id="safeRows"></tbody>
+</table></div>
+</div></section>
+
+<section class="band" id="ops"><div class="w">
+<h2>운영 정책은 '돈이 걸린 판단은 자동으로, 사람 판단은 기준 시간 안에'를 원칙으로 합니다</h2>
+<div class="cols">
+<div><h3>환불·반환</h3><ul>
+<li>유상 담 미사용분은 결제 후 7일 안에 청약철회. 스토어 결제는 각 스토어 환불 절차를 안내</li>
+<li>상대가 사기·스캠·가짜 프로필로 제재 확정되면 그 대화방에서 쓴 담 전액을 24시간 안에 자동 반환</li>
+<li>예약 담은 48시간 무응답이면 자동 반환. 반환 내역은 이용 내역에 사유와 함께 기록</li>
+<li>차감 순서는 유효기간이 짧은 담부터(구독 지급 → 무상 → 유상)</li>
+</ul></div>
+<div><h3>보상 원칙</h3><ul>
+<li>받은 쪽은 상대가 쓴 담으로 아무것도 얻지 않습니다. 현금·상품권 환전 없음</li>
+<li>대신 플랫폼이 '매너 보상'을 지급: 최근 7일 응답률 70% 이상, 확정 신고 0건이면 주 100담(환전 불가, 앱 내 사용만)</li>
+<li>매너 보상 기준에 '대화 길이'나 '상대 지출'은 넣지 않습니다. 대화를 끌수록 이득인 구조를 원천 차단</li>
+</ul></div>
+<div><h3>제재와 과금 연동</h3><ul>
+<li>정지된 계정은 개시자든 받은 쪽이든 모든 예약을 즉시 해제</li>
+<li>스캠 의심 메시지(송금·외부 메신저 유도)로 경고 배너가 뜬 대화방은 그 시점부터 차감 중지, 운영자 판단 후 재개</li>
+<li>사진 검수와 같은 우선순위 체계: 금전 피해 신고는 우선순위 2(24시간)</li>
+</ul></div>
+<div><h3>고지 문구 원칙</h3><ul>
+<li>"무료"는 실제로 차감이 없는 곳에만. "첫 대화 무료" 대신 "매칭 후 24시간 무료"처럼 조건을 문장 안에</li>
+<li>충전 화면에 상한 규칙 세 줄을 항상 표시</li>
+<li>가입 화면: "소담에는 운영자나 AI가 대신 대화하는 계정이 없어요. 모든 상대는 본인인증을 마쳤어요."</li>
+</ul></div>
+</div>
+</div></section>
+
+<section class="band" id="money"><div class="w">
+<h2>설치 1건당 기대 매출은 기존 구독안 대비 약 1.5배로 추정되지만, 전부 검증 전 가정입니다</h2>
+<p>기존 제안서 9장의 구독 단독안(기준 시나리오 3,740원)과 같은 방식으로 계산했습니다. 종량 과금은 결제 전환율과 결제자 월 매출이 함께 오르는 대신, 상한제 때문에 데이톡 수준의 고액 결제자는 줄어든다고 가정했습니다.</p>
+<div class="scroll"><table>
+<thead><tr><th>시나리오</th><th class="n">결제 전환</th><th class="n">결제자 월 매출</th><th class="n">유지</th><th class="n">수수료</th><th class="n">설치당 매출</th><th class="n">구독안 대비</th></tr></thead>
+<tbody id="moneyRows"></tbody>
+</table></div>
+<h3>사용자 유형별 월 지출 예시 (출석 지급 600담 차감 후)</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>유형</th><th>대화 패턴</th><th class="n">월 차감</th><th class="n">월 지출</th></tr></thead>
+<tbody id="userRows"></tbody>
+</table></div>
+<p class="note">1담 9원, 한 달 4.3주 기준. 대부분의 대화방은 누적 상한 1,000담에 닿기 전에 끝난다고 보고 방마다 평균 지출을 가정했습니다.</p>
+</div></section>
+
+<section class="band" id="risk"><div class="w">
+<h2>가장 큰 위험은 스토어 심사와 '받는 쪽' 이용자 확보입니다</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>리스크</th><th>내용</th><th>대응</th></tr></thead>
+<tbody id="riskRows"></tbody>
+</table></div>
+<div class="warnbox"><b>법무 확인 필요</b> — 유상 재화의 청약철회 범위와 유효기간, 무상 재화 소멸 고지, 자동 갱신 사전 고지, 국가별 가격 차등의 표시 방식은 일반적으로 알려진 기준으로 정리했으며 이번 작업에서 법령 원문을 확인하지 않았습니다.</div>
+</div></section>
+
+<section class="band" id="build"><div class="w">
+<h2>저장소에서는 수익 원칙 문서·마이그레이션·테스트 세 곳이 함께 바뀝니다</h2>
+<p>현재 코드는 '대화 무과금'을 테스트(<code>messaging is free</code>)와 문서(<code>docs/ARCHITECTURE.md</code>)로 고정해 두었습니다. 이 안을 채택하면 아래 변경이 필요합니다.</p>
+<div class="scroll"><table class="stack">
+<thead><tr><th>위치</th><th>변경</th></tr></thead>
+<tbody id="buildRows"></tbody>
+</table></div>
+</div></section>
+
+<section class="band" id="roll"><div class="w">
+<h2>실결제 전에 4주간 '모의 과금'으로 지출 분포와 반감을 먼저 잽니다</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>단계</th><th>시기</th><th>내용</th><th>다음 단계로 가는 기준</th></tr></thead>
+<tbody id="rollRows"></tbody>
+</table></div>
+<h3>상시 가드레일 (하나라도 넘으면 단가 인상·상한 완화를 멈춤)</h3>
+<ul>
+<li>스토어 평점 4.3 이상, 요금 관련 1점 리뷰 비중 15% 미만</li>
+<li>환불·청약철회 요청률 결제 건의 2% 미만</li>
+<li>받는 쪽 7일 유지율이 모의 과금 전 대비 5%p 이상 떨어지지 않을 것</li>
+<li>대화 1,000건당 금전 관련 신고 수가 늘지 않을 것</li>
+</ul>
+</div></section>
+
+<section class="band next" id="decide"><div class="w">
+<h2>먼저 결정할 사항</h2>
+<ol>
+<li>'대화 무과금, 구독 중심' 원칙(2026-12-03 확정)을 '답장 기반 종량 과금 + 상한제'로 바꿀지</li>
+<li>과금 주체를 '먼저 다가간 사람'으로 할지, 데이톡처럼 성별로 할지</li>
+<li>받는 쪽 보상을 현금화 없는 '매너 보상'으로 한정할지</li>
+<li>단가(턴당 5담)와 상한(하루 60담, 누적 1,000담)을 베타 출발값으로 할지</li>
+<li>베트남 가격을 한국가의 50%에서 시작할지</li>
+</ol>
+<p style="margin-top:16px">근거 문서: <a href="https://claude.ai/artifact/K3uf98S6fGTtybfCQAWWZU">데이톡 정밀분석 및 차세대 채팅앱 제안서</a></p>
+</div></section>
+</main>
+
+<script>
+{
+const T=(rows,cls)=>rows.map(r=>'<tr>'+r.map((c,i)=>`<td${cls&&cls[i]?` class="${cls[i]}"`:''}>${c}</td>`).join('')+'</tr>').join('');
+const tag={k:'<span class="tag keep">계승</span>',m:'<span class="tag mod">변형</span>',d:'<span class="tag drop">폐기</span>'};
+const won=n=>n.toLocaleString('ko-KR')+'원';
+const PER=9;
+
+document.getElementById('keepRows').innerHTML=T([
+['핀 충전형 재화, 구독 없음','충전 단위가 커서 부담, 대량 할인 없음','재화 담 + 대량 할인 최대 27% + 정액 구독 병행',tag.m],
+['대화할 때마다 핀 차감','비용 예측 불가, 상대가 대화를 끈다는 의심','답장 성사 시에만 턴당 차감, 방별 하루·누적 상한',tag.m],
+['남성 유료, 여성 무료','불공정 인식이 리뷰 불만의 다수','성별 무관, 먼저 다가간 사람이 비용 부담',tag.m],
+['여성 포인트 적립(보상)','보상을 노린 대화라는 불신, 환전 사기 표적','폐기. 상대 지출과 무관한 비현금 매너 보상만',tag.d],
+['매일 이성 추천','—','오늘의 추천 5명 무료, 추가 5명 50담',tag.k],
+['부스팅 매칭','—','부스트 30분 300담',tag.k],
+['24시간 모니터링, 신고','상대가 진짜인지 알 수 없음','전원 본인인증 + AI 1차 검수 + 신고 확정 시 지출 반환',tag.m],
+['자동결제 상품','과거 자동결제 관련 항의','갱신 3일 전 알림, 해지 2탭 이내',tag.m]
+]);
+
+const packs=[[330,3300],[1100,9900],[3500,29000],[7500,59000]];
+const base=9900/1100;
+document.getElementById('packRows').innerHTML=T(packs.map(([d,p])=>{const u=p/d;const off=Math.round((1-u/base)*100);return[d.toLocaleString('ko-KR')+'담'+(d===1100?' (기본)':''),won(p),u.toFixed(1)+'원',off>0?off+'% 할인':off<0?'소량':'—']}),[0,'n','n','n']);
+
+const uses=[['턴(상대가 답장)',5],['인사 메시지(수락 전 첫 메시지, 72시간 미수락 시 반환)',50],['추천 5명 더 보기',50],['받은 좋아요 1명 공개',30],['부스트 30분',300],['방별 하루 상한',60],['방별 누적 상한(이후 영구 무료)',1000]];
+document.getElementById('useRows').innerHTML=T(uses.map(([k,v])=>[k,v.toLocaleString('ko-KR'),'약 '+won(v*PER)]),[0,'n','n']);
+
+document.getElementById('freeRows').innerHTML=T([
+['본인인증 완료','300','90일','첫 대화 약 60턴분'],
+['매일 출석','20','7일','하루 4턴분'],
+['7일 연속 출석','60','7일','주 1회'],
+['매너 보상','100','30일','응답률 70%↑·확정 신고 0건, 상대 지출과 무관'],
+['친구 초대(양쪽)','500','90일','초대받은 사람이 본인인증을 마친 경우']
+],[0,'n',0,0]);
+
+document.getElementById('subRows').innerHTML=T([
+['플러스',won(14900),'60담','추천 15명, 받은 좋아요 전체 보기, 읽음 표시','약 '+won(60*30*PER)],
+['프리미엄',won(29900),'150담','플러스 전체, 고급 필터, AI 대화 코치, 주 1회 부스트','약 '+won(150*30*PER)]
+],[0,'n',0,0,'n']);
+
+document.getElementById('whoRows').innerHTML=T([
+['A. 성별 기준','데이톡과 같이 남성만 과금','데이톡 수준의 결제 단가','리뷰 반감 1순위, 성별 차등 요금 논란, 4.3(b) 차별성 약화','<span class="tag drop">비권장</span>'],
+['B. 양쪽 모두 과금','보내는 메시지마다 각자 과금','형식상 가장 공평','받는 쪽(특히 베트남 이용자) 이탈, 수급 붕괴','<span class="tag drop">비권장</span>'],
+['C. 개시자 부담','먼저 좋아요·인사를 보낸 사람이 답장 턴마다 부담','대화를 원하는 쪽이 내는 데이톡의 수익 원리 유지, 성별 조건 없음','한쪽 국가에 개시자가 몰리면 체감상 국가별 차등처럼 보일 수 있음','<span class="tag keep">권장</span>'],
+['D. C + 국가별 가격','C에 스토어 국가별 가격 단계 적용','구매력 차이 반영, 베트남 결제 전환 확보','국가 간 가격 차이 문의 대응 필요','<span class="tag keep">권장(병행)</span>']
+]);
+
+document.getElementById('safeRows').innerHTML=T([
+['상대가 돈 때문에 대화를 끈다','받는 쪽에 금전 보상 없음, 매너 보상은 상대 지출과 무관','매칭 화면·약관 1조'],
+['답장도 없는데 돈이 나간다','보낼 때 예약, 답장 시 확정, 48시간 무응답 반환','메시지 옆 예약 표시'],
+['얼마나 쓸지 모르겠다','방별 하루 60담·누적 1,000담 상한','대화방 상단 담 미터'],
+['가짜·유령 계정 같다','전원 본인인증, 운영자·AI 대화 계정 없음 명시, 응답률 배지','프로필 카드'],
+['사기 당해도 돈은 못 돌려받는다','제재 확정 시 그 방 지출 전액 자동 반환','신고 결과 알림'],
+['나도 모르게 많이 썼다','월 지출 한도(기본 20만 원, 올리면 24시간 뒤 적용), 하루 3회 연속 충전 시 확인','충전 화면·설정'],
+['어디에 썼는지 모르겠다','대화방별 이용 내역(추가 전용 원장 기반), 반환 사유 표시','나 → 담 내역'],
+['자동결제가 몰래 된다','갱신 3일 전 알림, 해지 2탭, 무료체험 자동전환 없음','구독 화면']
+]);
+
+const sc=[['보수',4,20000,3],['기준',6,28000,4],['공격',8,38000,5]];
+const old={보수:1377,기준:3740,공격:8925};
+document.getElementById('moneyRows').innerHTML=T(sc.map(([n,c,a,m])=>{const v=Math.round(c/100*a*m*0.85);return[n,c+'%',won(a),m+'개월','15%',won(v),(v/old[n]).toFixed(1)+'배']}),[0,'n','n','n','n','n','n']);
+
+const users=[['가볍게','주 1명과 새로 대화, 방마다 평균 300담',1,300],['보통','주 2명과 새로 대화, 방마다 평균 400담',2,400],['많이','주 4명과 새로 대화, 방마다 평균 400담',4,400]];
+document.getElementById('userRows').innerHTML=T(users.map(([k,d,n,avg])=>{const m=Math.round(n*4.3*avg/10)*10;return[k,d,'약 '+m.toLocaleString('ko-KR')+'담','약 '+won(Math.max(0,m-600)*PER)]}),[0,0,'n','n']);
+
+document.getElementById('riskRows').innerHTML=T([
+['스토어 심사','종량 채팅 과금은 4.3(b) 심사에서 데이톡 복제형으로 보일 수 있음','심사 메모에 전원 인증·실시간 번역·답장 기반 과금·상한제·보상 없음 명시, 베타 빌드로 사전 검증'],
+['구글플레이 데이팅 요건','이용자 간 금전 보상은 금전 대가성 만남 조장으로 해석될 소지','받는 쪽 보상을 비현금·플랫폼 지급으로 한정, 환전 기능 없음'],
+['받는 쪽 이용자 부족','데이톡의 여성 보상은 공급 확보 수단이기도 했음','받는 쪽 영구 무료, 매너 보상, 베트남 현지 커뮤니티 유입'],
+['상한제로 인한 매출 감소','장기 대화 고액 결제자가 사라짐','새 인연 발견(추천·부스트·인사 메시지) 쪽 매출 비중 확대'],
+['개시자 떠넘기기','상대가 먼저 좋아요를 누르도록 유도하는 행태','개시자 문구를 양쪽에 공개, 받은 쪽도 다른 방에서는 개시자가 됨'],
+['원칙 번복 비용','랜딩·제안서·코드가 모두 대화 무과금을 약속','사전 신청자에게 변경 공지, 랜딩 문구와 제안서 9·11장 수정']
+]);
+
+document.getElementById('buildRows').innerHTML=T([
+['<code>packages/shared/src/plans.ts</code>','재화 담, 충전 패키지 4종, 사용 단가·상한 상수, 요금제별 매일 지급량 추가'],
+['새 마이그레이션','<code>ledger_entries.item</code>에 <code>dam</code> 추가, 유상·무상 구분과 유효기간 컬럼, <code>conversations.initiator_id</code>·누적 지출, 예약 테이블'],
+['<code>messages</code> 트리거','개시자 전송 시 5담 예약, 받은 쪽 메시지 도착 시 확정, 하루·누적 상한 판정. <code>pg_cron</code>으로 48시간 무응답 예약 해제'],
+['<code>can_send_in_conversation()</code>','개시자는 무료 구간·상한 도달·잔액 5담 이상 중 하나일 때만 전송. 받은 쪽 조건은 그대로'],
+['<code>consume_opener()</code>','인사 메시지권 1개 → 50담 예약, 72시간 미수락 시 반환'],
+['<code>my_entitlements()</code>','담 잔액(유상·무상), 이번 달 지출, 지출 한도 반환'],
+['<code>admin_decide_photo</code>·제재 함수','스캠 제재 확정 시 상대 대화방 지출 반환 원장 기록'],
+['<code>revenuecat-webhook</code>','충전 패키지 상품 ID 4종, 환불 시 음수 원장'],
+['<code>supabase/tests/rls_smoke.sql</code>','<code>messaging is free</code> 대신: 받은 쪽은 차감 0, 과금 로직이 <code>gender</code>를 참조하지 않음, 상한 초과 차감 없음, 무응답 반환'],
+['앱','대화방 상단 담 미터, 충전 시트, 담 이용 내역 화면, 매칭 화면 개시자 문구'],
+['문서','<code>README.md</code> 확정 원칙 표, <code>docs/ARCHITECTURE.md</code> 수익 원칙 절, 랜딩 요금 문구']
+]);
+
+document.getElementById('rollRows').innerHTML=T([
+['0. 결정·법무','2026년 12월','이 문서의 결정 사항 확정, 청약철회·재화 유효기간 법무 확인','결정 5개 확정'],
+['1. 모의 과금 베타','2027년 3~4월','실결제 없이 무상 담만 지급하고 같은 규칙으로 차감. 지출 분포·잔액 소진 시점·이탈 측정','받는 쪽 7일 유지율 하락 5%p 미만'],
+['2. 실결제 A/B','2027년 5~6월','턴당 5담 vs 8담, 하루 상한 60 vs 100담을 사용자 단위로 나눠 실험','결제 전환 5% 이상, 가드레일 통과'],
+['3. 정식 출시','2027년 7월','승리안 적용, 분기별 요금 투명성 보고(평균 지출, 반환 건수)','—']
+]);
+
+const s=document.getElementById('chart'),inp=document.getElementById('turns');
+const UNIT=5,DAY=60,CAP=1000,N=30;
+const series=t=>{const a=[],b=[];let x=0,y=0;for(let d=1;d<=N;d++){if(d>1)x=Math.min(CAP,x+Math.min(t*UNIT,DAY));y+=t*UNIT;a.push(x);b.push(y)}return[a,b]};
+const draw=()=>{
+const t=+inp.value,W=s.clientWidth,H=s.clientHeight,[a,b]=series(t);
+document.getElementById('turnsOut').textContent=t+'턴';
+document.getElementById('rS').textContent=a[N-1].toLocaleString('ko-KR')+'담 · '+won(a[N-1]*PER);
+document.getElementById('rD').textContent=b[N-1].toLocaleString('ko-KR')+'담 · '+won(b[N-1]*PER);
+const fd=a.findIndex(v=>v>=CAP);
+document.getElementById('rF').textContent=fd<0?'30일 안에는 없음':(fd+1)+'일째';
+const narrow=W<520,L=narrow?44:56,R=narrow?16:120,Tp=18,B=34,max=Math.max(1200,Math.ceil(b[N-1]/500)*500);
+const X=d=>L+(d-1)/(N-1)*(W-L-R),Y=v=>Tp+(1-v/max)*(H-Tp-B);
+const step=max>4000?1000:max>2000?500:250;
+let g='';
+for(let v=0;v<=max;v+=step){g+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity=".12"/><text x="${L-8}" y="${Y(v)+4}" text-anchor="end" fill="currentColor" fill-opacity=".7">${v.toLocaleString('ko-KR')}</text>`}
+for(const d of narrow?[1,10,20,30]:[1,5,10,15,20,25,30])g+=`<text x="${X(d)}" y="${H-10}" text-anchor="middle" fill="currentColor" fill-opacity=".7">${d}일</text>`;
+g+=`<line x1="${L}" x2="${W-R}" y1="${Y(CAP)}" y2="${Y(CAP)}" stroke="#F4A261" stroke-dasharray="5 5"/>`;
+const path=arr=>arr.map((v,i)=>(i?'L':'M')+X(i+1).toFixed(1)+' '+Y(v).toFixed(1)).join('');
+g+=`<path d="${path(b)}" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="2.5"/>`;
+g+=`<path d="${path(a)} L${X(N)} ${Y(0)} L${X(1)} ${Y(0)}Z" fill="#1F4D45" fill-opacity=".12"/><path d="${path(a)}" fill="none" stroke="#2E7D6B" stroke-width="4" stroke-linejoin="round"/>`;
+const lx=narrow?X(N)-4:X(N)+8,an=narrow?'end':'start';
+const ya=Y(a[N-1]),yb=Y(b[N-1]),gap=Math.abs(ya-yb)<34?(ya>yb?17:-17):0;
+g+=`<text x="${lx}" y="${yb-(gap>0?gap:0)-6}" text-anchor="${an}" fill="currentColor" font-weight="700">상한 없는 종량제</text>`;
+g+=`<text x="${lx}" y="${ya+(gap>0?gap+10:-8)}" text-anchor="${an}" fill="#2E7D6B" font-weight="700">소담 상한제</text>`;
+g+=`<text x="${L+6}" y="${Y(CAP)-8}" fill="#b8611f" font-weight="700">누적 상한 1,000담</text>`;
+s.innerHTML=g};
+inp.addEventListener('input',draw);
+const ro=new ResizeObserver(draw);ro.observe(s);
+}
+</script>
+</body>
+</html>
