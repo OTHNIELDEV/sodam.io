@@ -64,7 +64,8 @@
     "extra": {
       "eas": {
         "projectId": "13d23c60-e3d4-4caa-8cb7-eb787973db64"
-      }
+      },
+      "criticalIndex": 0
     },
     "owner": "sangsoolee",
     "updates": {

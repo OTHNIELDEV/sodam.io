@@ -123,13 +123,16 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 `expo-updates` 설치됨, `runtimeVersion` 정책은 `fingerprint` (네이티브 의존성·설정이 바뀌면 런타임 버전이 자동으로 바뀜).
 
 1. 연결 완료: `app.json` 의 `updates.url` 이 설정되어 있어, 지금부터 만드는 `preview`·`production` 빌드는 업데이트를 받는다
-2. 배포: `npx eas-cli@latest update --channel preview --message "대화방 키보드 수정"` (운영은 `--channel production`). 업데이트는 빌드와 같은 프로필의 `channel` 로만 간다
+2. 배포: `pnpm ota --channel preview --message "대화방 키보드 수정"` (`apps/mobile` 에서, 운영은 `--channel production`). 업데이트는 빌드와 같은 프로필의 `channel` 로만 간다
 3. 적용 시점은 채널마다 다르다 (`src/lib/updates.ts`)
 
 | 채널 | 확인 | 적용 |
 | --- | --- | --- |
 | `preview` | 실행할 때 + 앱이 다시 앞으로 올 때 (10분 간격) | **내려받는 즉시 재시작** — 테스터가 바로 확인 |
 | `production` | 같음 | **다음 실행 때** — 대화 중 갑작스러운 재시작 방지 |
+| `production` + `--critical` | 같음 | **앱을 막 열거나 1분 넘게 나갔다 돌아온 뒤 15초 안**에, 대화방·로그인·가입 화면이 아니면 즉시 재시작. 그 순간을 놓치면 다음 기회 또는 다음 실행 |
+
+**긴급 업데이트** (`pnpm ota --channel production --message "…" --critical`): 스크립트가 `app.json` 의 `extra.criticalIndex` 를 1 올려 배포한다. 앱은 받은 업데이트의 값이 실행 중인 버전보다 크면 긴급으로 본다. 긴급 다음에 일반 업데이트가 나와도 둘 다 못 받은 기기는 긴급으로 처리된다. **배포 후 `app.json` 을 커밋한다** (다음 빌드·업데이트의 기준값). `extra` 는 `fingerprint.config.js` 에서 런타임 버전 계산에서 빼 두었다 — 빼지 않으면 이 값을 올릴 때마다 런타임 버전이 바뀌어 기존 빌드에 업데이트가 가지 않는다.
 
 - 업데이트는 **같은 fingerprint 로 만든 빌드에만** 간다. 네이티브 라이브러리를 더하거나 `app.json` 의 네이티브 설정(권한·플러그인·아이콘 등)을 바꿨다면 `eas update` 가 아니라 새 빌드가 필요하다
 - 개발 빌드(`development`)는 PC 의 Metro 에서 JS 를 받으므로 OTA 와 무관하다
