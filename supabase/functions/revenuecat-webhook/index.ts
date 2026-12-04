@@ -13,9 +13,15 @@ const SUBSCRIPTION_PLANS: Record<string, "plus" | "premium"> = {
   sodam_plus_monthly: "plus",
   sodam_premium_monthly: "premium",
 };
-const CONSUMABLES: Record<string, { item: "opener" | "boost"; quantity: number }> = {
+// 정책 A 아이템 + 정책 B 재화(담) + 정책 C 재화(핀). packages/shared/src/plans.ts 와 같은 상품 ID
+const CONSUMABLES: Record<string, { item: "opener" | "boost" | "dam" | "pin"; quantity: number }> = {
   sodam_opener_5: { item: "opener", quantity: 5 },
   sodam_boost_1: { item: "boost", quantity: 1 },
+  sodam_dam_330: { item: "dam", quantity: 330 },
+  sodam_dam_1100: { item: "dam", quantity: 1_100 },
+  sodam_dam_3500: { item: "dam", quantity: 3_500 },
+  sodam_dam_7500: { item: "dam", quantity: 7_500 },
+  sodam_pin_1050: { item: "pin", quantity: 1_050 },
 };
 
 interface RevenueCatEvent {

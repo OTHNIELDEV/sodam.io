@@ -84,6 +84,7 @@ export default function Me() {
         <View style={{ gap: space.sm, marginTop: space.lg }}>
           <Button label={t("me.admin")} variant="outline" icon="verified" onPress={() => router.push("/admin/photos")} />
           <Button label={t("me.adminAccounts")} variant="outline" onPress={() => router.push("/admin/accounts")} />
+          <Button label={t("me.adminPricing")} variant="outline" onPress={() => router.push("/admin/pricing")} />
         </View>
       ) : null}
 

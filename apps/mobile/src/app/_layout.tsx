@@ -56,6 +56,7 @@ function RootNavigator() {
         {/* 운영자 사진 검수 — 진입 버튼은 운영자에게만 보이고, 데이터 접근은 DB 가 운영자인지 확인한다 */}
         <Stack.Screen name="admin/photos" />
         <Stack.Screen name="admin/accounts" />
+        <Stack.Screen name="admin/pricing" />
       </Stack.Protected>
     </Stack>
   );

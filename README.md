@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 1차 시장 | 한국(KR)·베트남(VN). 일본 등은 `markets` 행 활성화만으로 확장 | `markets` 테이블, 프로필 RLS, 추천 배치, 랜딩 국가 선택 |
 | 수익 원칙 | **대화 무과금**. 과금은 추천 수·번역 한도·인사 메시지권·부스트에만. 성별 무관 동일 요금 | `20261203000100_monetization.sql`, `packages/shared/src/plans.ts` |
+| 운영 정책 3종 | A 소담 기본형(기본값) · B 데이톡 개선형(담, 개시자 부담·상한) · C 데이톡 동일형(핀, 법무·스토어 관문 전 잠금). 버전 4-eyes 승인·불리한 변경 7일 고지·시장별 배정 비율 | `20261204000800_pricing_policies.sql`, `apps/mobile/src/app/admin/pricing.tsx`, `docs/ARCHITECTURE.md` |
 | 신뢰 | 전원 본인인증, 상호 수락 후 대화, 신고 증거 보존, 원본 신분증 미보관 | RLS·트리거, `verify-identity` 함수 |
 
 ## 구조
@@ -102,6 +103,14 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 - 1시간 안에 처리되지 않으면 10분마다 확인해 '처리 기준 초과' 알림을 한 번 더 보낸다(같은 건은 한 번만).
 - 설정: Slack 앱 → Incoming Webhooks → 운영 채널용 URL 발급 → Supabase Dashboard → Integrations → Vault 에 이름 `sodam_ops_alert_webhook_url` 로 저장. 없으면 알림만 건너뛰고 대기열은 정상 동작한다.
 
+**운영 정책 · 요금 (운영자)**: '나' 탭 → '운영 정책 · 요금 (운영자)'에서
+- 정책 A·B·C 카드: 배정 사용자 · 28일 결제자 · 28일 환불률, 적용 중 버전 값, 승인 대기·예약 버전(바뀐 값은 `이전 → 새 값`으로 강조)
+- **새 버전 초안** → 다른 운영자가 **승인**(본인 초안은 승인 불가, 철회만). 사용자에게 불리한 변경은 승인 시 7일 뒤 적용 예약을 묻는다
+- **시장별 신규 배정 비율**(B%·C%, 나머지 A)과 기존 사용자 A↔B 선택 허용. 새로 본인인증한 사람에게만 적용
+- **정책 C 관문**(법무·스토어): 근거 메모와 함께 승인/취소. 둘 다 승인 전에는 C 비율 입력이 잠긴다
+- **변경 기록**: 초안·승인·반려·비율·관문·가드레일 자동 중지 최근 30건
+- B·C 를 실제로 열기 전 남은 일: 스토어에 담·핀 상품 등록(`DAM_PACKS`·`PIN_PACKS`), 사용자 화면(담 미터·충전·포인트), C 는 실측 단가 버전 승인
+
 **미성년 확인 시 계정 처리**: 검수 화면의 반려 패널에서 '반려 + 계정 정지'를 누르면(확인 한 번 더)
 - 사진은 '운영 정책' 공통 사유로 반려, 계정은 `suspended`, 제재 이력 `sanctions` 에 `suspend_pending_review`(사유 `underage_suspected_photo`, 처리한 운영자)로 남는다.
 - 정지는 기간 없이 운영자가 본인인증 결과를 다시 확인할 때까지 유지. 정지된 사용자는 '계정 이용이 제한됐어요' 화면만 보며(사유는 표시하지 않음), 다른 사람의 목록·대화에서 빠진다.
@@ -144,7 +153,7 @@ Apple 개발자 계정 없이 볼 수 있다. EAS 프로젝트 `@sangsoolee/soda
 | --- | --- |
 | `pnpm typecheck` | shared · web · mobile 타입 검사 (Turborepo) |
 | `pnpm lint` | ESLint (web: next, mobile: expo) |
-| `pnpm test:db` | 마이그레이션 적용 → RLS·트리거·과금 원칙 23개 시나리오 + 시드 적용 후 두 계정 화면 조건·번역 트리거 3개 검사 (PG 환경변수 사용) |
+| `pnpm test:db` | 마이그레이션 적용 → RLS·트리거·과금 원칙 시나리오 + 요금 정책 A·B·C 시나리오(`pricing_smoke.sql`, 별도 DB) + 시드 적용 후 두 계정 화면 조건·번역 트리거 검사 (PG 환경변수 사용) |
 | `pnpm check:functions` | Edge Functions `deno check` + `deno lint` |
 
 CI(`.github/workflows/ci.yml`)가 위 네 가지와 웹 빌드, Expo iOS·Android 번들을 PR마다 실행합니다.
@@ -160,6 +169,7 @@ CI(`.github/workflows/ci.yml`)가 위 네 가지와 웹 빌드, Expo iOS·Androi
 | 메시지 → 번역 | `messages` INSERT 트리거 → `pg_net` → `translate-message` (URL·비밀은 Vault) | 연결됨 |
 | 소개 → 번역 | `profiles.bio` 저장 트리거 → `pg_net` → `translate-bio` → `profile_bio_translations` (ko·vi·en) | 연결됨 (2026-12-03 적용·배포, 백필 대상 0건). 시크릿 입력 후 동작 |
 | 오늘의 추천 | `pg_cron` `sodam-daily-picks` 매일 20:00 UTC = 05:00 KST | 등록됨 |
+| 요금 정책 | `sodam-pricing-holds` 10분마다(무응답 담 예약·미수락 인사 반환) · `sodam-pricing-guardrail` 매일 00:15 UTC(환불률 가드레일) | 마이그레이션 `20261204000800` 적용 시 등록 |
 
 공개 키(publishable)는 RLS 로 권한이 제한되므로 클라이언트에 넣어도 된다. 앱 `.env`:
 

@@ -27,12 +27,22 @@
 
 **비용 설계**: 모든 메시지에 상위 모델을 쓰면 비용이 대화량에 비례한다. 규칙 필터가 상위 모델 호출을 의심 메시지로 제한하고, 놓친 건은 신고 경로가 보완한다. 필터 패턴은 운영 데이터로 보강한다.
 
-## 수익 원칙: 대화 무과금 (확정)
+## 수익 원칙: 운영 정책 3종 (A 기본 · B·C 는 운영자가 비율로 연다)
 
-- 메시지는 어떤 경우에도 원장(`ledger_entries`)을 건드리지 않는다 — 테스트 `messaging is free`로 고정
-- 과금 지점: 하루 추천 수(5/15), 번역 한도(30/무제한), 받은 좋아요 목록(플러스), 인사 메시지권(수락 전 첫 메시지 1개 차감), 부스트
-- 요금·한도 로직은 `gender`를 참조하지 않는다
-- 앱은 `my_entitlements()` 하나로 기능 노출을 결정 → 가격 실험 시 이 함수와 `plans.ts`만 바뀐다
+사용자마다 정책 하나가 배정되고(`user_pricing_policies`), 대화방은 시작할 때의 정책·버전·개시자에 고정된다(`conversations.policy/policy_version_id/initiator_id`). 정책을 바꿔도 진행 중인 대화의 조건은 바뀌지 않는다. 구현: `20261204000800_pricing_policies.sql`, 테스트: `supabase/tests/pricing_smoke.sql`.
+
+| 정책 | 재화 | 대화 과금 | 성별 참조 |
+| --- | --- | --- | --- |
+| **A 소담 기본형** (기존 사용자·기본값) | 구독 + 인사 메시지권·부스트 | 없음 — 테스트 `messaging is free` | 없음 |
+| **B 데이톡 개선형** | 담(談) | 대화를 연 쪽만, 답장이 온 턴마다 `turn_cost`. 보낼 때 예약(`dam_holds`) → 답장 오면 확정, `hold_release_hours` 무응답이면 반환. 방별 하루·누적 상한, 매칭 후 무료 구간 | 없음 |
+| **C 데이톡 동일형** | 핀 / 포인트 | `payer_genders` 가 메시지마다 `message_cost`, `earner_genders` 는 `point_rate_pct` 만큼 포인트(현금화 경로 없음) | `pricing_c_role()` 한 곳만 |
+
+- **값은 코드가 아니라 버전**: `pricing_policy_versions` 초안 → 다른 운영자 승인(4-eyes) → 적용. 승인된 값은 바꿀 수 없다. 사용자에게 불리한 변경(단가·상한 인상, 지급·무료 구간 축소)은 `effective_at ≥ 승인 + 7일`만 허용
+- **배정**: 본인인증을 새로 마친 사용자를 `pricing_assignment_rules`(시장별 B%·C%)와 `md5(user_id)` 버킷으로 배정. 나머지는 A. 시장이 허용하면 기존 사용자가 A↔B 를 직접 고를 수 있다(C 는 선택 불가)
+- **C 잠금**: 법무·스토어 관문(`pricing_policy_gates`) 두 개가 모두 승인되고 적용 버전이 있어야 C 비율을 0%에서 올릴 수 있다. 하나라도 취소하면 모든 시장 C 비율이 0%로 돌아간다. C 사용자는 C 사용자끼리만 추천·좋아요가 오간다(`pricing_pool`)
+- **안전장치**: 상대가 영구 정지되면 그 대화의 지출(담 예약·핀)을 반환(`refund_spend_with_banned`). 매일 `pricing_guardrail_check()` 가 14일 환불률 2% 이상인 정책의 신규 배정을 0%로 멈추고 Slack 으로 알린다. 모든 변경은 추가 전용 `pricing_audit_log` 에 남는다
+- A·B 의 과금·한도 함수는 `gender` 를 참조하지 않는다 — 테스트가 함수 정의를 검사해 고정
+- 앱은 `my_entitlements()` 하나로 기능 노출을 결정한다(`pricing_policy`·`pricing_rules`·`dam`·`dam_held`·`pin`·`point` 추가). 운영 콘솔은 앱 '나' 탭 → '운영 정책 · 요금 (운영자)'
 
 ## 데이터 무결성
 

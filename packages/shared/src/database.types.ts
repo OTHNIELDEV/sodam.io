@@ -105,21 +105,30 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          initiator_id: string | null;
           last_message_at: string | null;
           match_id: string;
+          policy: string;
+          policy_version_id: number | null;
         };
         ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
+          initiator_id?: string | null;
           last_message_at?: string | null;
           match_id: string;
+          policy?: string;
+          policy_version_id?: number | null;
         };
         Update: {
           created_at?: string;
           id?: string;
+          initiator_id?: string | null;
           last_message_at?: string | null;
           match_id?: string;
+          policy?: string;
+          policy_version_id?: number | null;
         };
         Relationships: [
           {
@@ -1025,6 +1034,17 @@ export type Database = {
       };
     };
     Functions: {
+      admin_approve_pricing_version: { Args: { p_effective_at?: string; p_version_id: number }; Returns: string };
+      admin_create_pricing_draft: { Args: { p_note?: string; p_params: Json; p_policy: string }; Returns: number };
+      admin_pricing_overview: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_reject_pricing_version: { Args: { p_note?: string; p_version_id: number }; Returns: undefined };
+      admin_set_pricing_gate: { Args: { p_approved: boolean; p_gate: string; p_note: string }; Returns: undefined };
+      admin_set_pricing_rule: {
+        Args: { p_b_share: number; p_c_share: number; p_existing_opt_in_b: boolean; p_market: string };
+        Returns: undefined;
+      };
+      choose_pricing_policy: { Args: { p_policy: string }; Returns: string };
+      claim_daily_reward: { Args: Record<PropertyKey, never>; Returns: Json };
       admin_decide_photo: {
         Args: { p_approve: boolean; p_queue_id: string; p_reason?: string; p_suspend_user?: boolean };
         Returns: undefined;

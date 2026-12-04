@@ -8,13 +8,19 @@ cd "$(dirname "$0")/.."
 DB="sodam_test_$$"
 SEED_DB="sodam_seed_$$"
 PSQL=(psql -v ON_ERROR_STOP=1 -q -X)
-trap 'dropdb --if-exists "$DB"; dropdb --if-exists "$SEED_DB"' EXIT
+trap 'dropdb --if-exists "$DB"; dropdb --if-exists "$SEED_DB"; dropdb --if-exists "sodam_pricing_$$"' EXIT
 filter() { sed 's/^psql:[^ ]* NOTICE:  /  /'; }
 
 createdb "$DB"
 "${PSQL[@]}" -d "$DB" -f tests/_supabase_stub.sql
 for f in migrations/*.sql; do "${PSQL[@]}" -d "$DB" -f "$f"; done
 "${PSQL[@]}" -d "$DB" -f tests/rls_smoke.sql 2>&1 | filter
+# 요금 정책 A·B·C 는 깨끗한 DB 에서 따로 (가격 버전·배정 규칙을 바꾸므로)
+PRICING_DB="sodam_pricing_$$"
+createdb "$PRICING_DB"
+"${PSQL[@]}" -d "$PRICING_DB" -f tests/_supabase_stub.sql
+for f in migrations/*.sql; do "${PSQL[@]}" -d "$PRICING_DB" -f "$f"; done
+"${PSQL[@]}" -d "$PRICING_DB" -f tests/pricing_smoke.sql 2>&1 | filter
 
 createdb "$SEED_DB"
 "${PSQL[@]}" -d "$SEED_DB" -f tests/_supabase_stub.sql -f tests/_seed_stub.sql
