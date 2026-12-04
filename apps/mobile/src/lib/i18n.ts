@@ -230,6 +230,16 @@ export function tf(key: StringKey, vars: Record<string, string | number>): strin
 /** 국가 → 표준 시간대. 대화방 헤더의 '상대 현지 시각'에 쓴다 */
 const TIME_ZONES: Record<string, string> = { KR: "Asia/Seoul", VN: "Asia/Ho_Chi_Minh", JP: "Asia/Tokyo" };
 
+export const GENDER_LABELS: Record<"female" | "male" | "nonbinary", Record<UiLocale, string>> = {
+  female: { ko: "여성", vi: "Nữ", en: "Female" },
+  male: { ko: "남성", vi: "Nam", en: "Male" },
+  nonbinary: { ko: "논바이너리", vi: "Phi nhị nguyên", en: "Non-binary" },
+};
+
+export function genderName(g: string): string {
+  return GENDER_LABELS[g as keyof typeof GENDER_LABELS]?.[locale] ?? g;
+}
+
 export function countryName(code: string): string {
   const key = `country.${code}` as StringKey;
   return key in strings.ko ? t(key) : code;

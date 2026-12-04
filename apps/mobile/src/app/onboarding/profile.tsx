@@ -2,17 +2,12 @@ import { INTENTS, INTENT_LABELS, type Intent } from "@sodam/shared";
 import { useState } from "react";
 import { Alert, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { Button, Chip, Screen } from "@/components/ui";
-import { locale, t } from "@/lib/i18n";
+import { GENDER_LABELS, locale, t } from "@/lib/i18n";
 import { useAccount } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, space, type } from "@/lib/theme";
 
-type Gender = "female" | "male" | "nonbinary";
-const GENDER_LABELS: Record<Gender, Record<"ko" | "vi" | "en", string>> = {
-  female: { ko: "여성", vi: "Nữ", en: "Female" },
-  male: { ko: "남성", vi: "Nam", en: "Male" },
-  nonbinary: { ko: "논바이너리", vi: "Phi nhị nguyên", en: "Non-binary" },
-};
+type Gender = keyof typeof GENDER_LABELS;
 
 // 개인정보·국외 이전(AI 번역) 고지 버전 — 문서 개정 시 올린다
 const CONSENT_VERSION = "2026-12-draft";

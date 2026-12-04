@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { rejectionText } from "@/components/photo-editor";
 import { Button, Card, Chip, Pill, Screen } from "@/components/ui";
-import { countryName, t, tf, type StringKey } from "@/lib/i18n";
+import { countryName, genderName, t, tf, type StringKey } from "@/lib/i18n";
 import { absoluteUrl } from "@/lib/photos";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, space, type } from "@/lib/theme";
@@ -120,7 +120,7 @@ function ReviewCard({ item, now, onDone }: { item: Item; now: number; onDone: ()
     onDone();
   }
 
-  const who = [item.nickname, item.age !== null ? String(item.age) : null, item.gender, item.country ? countryName(item.country) : null]
+  const who = [item.nickname, item.age !== null ? String(item.age) : null, item.gender ? genderName(item.gender) : null, item.country ? countryName(item.country) : null]
     .filter(Boolean)
     .join(" · ");
 
