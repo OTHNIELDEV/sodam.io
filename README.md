@@ -117,7 +117,19 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 
 - `preview`·`production` 은 `eas.json` 의 `env` 로 운영 Supabase URL·publishable key(공개값)를 넣는다. `EXPO_PUBLIC_TEST_PASSWORD` 는 넣지 않는다.
 - 네이티브 라이브러리(`react-native-keyboard-controller`·`@shopify/flash-list`·`expo-crypto` 등)를 더하거나 바꾸면 Expo Go 로는 열리지 않으니 `development` 빌드를 다시 만든다.
-- 각 프로필에 `channel` 이 잡혀 있다. JS 만 바꾼 수정을 심사 없이 배포하려면 `npx expo install expo-updates` 후 `eas update --channel <프로필>` 을 쓴다 (아직 미설치).
+
+### OTA 업데이트 (EAS Update · 심사 없이 JS 배포)
+
+`expo-updates` 설치됨, `runtimeVersion` 정책은 `fingerprint` (네이티브 의존성·설정이 바뀌면 런타임 버전이 자동으로 바뀜).
+
+1. 최초 1회: `npx eas-cli@latest init` 다음에 `npx eas-cli@latest update:configure` → `app.json` 에 `updates.url` 이 추가된다. 그 뒤 만든 빌드부터 업데이트를 받는다
+2. 배포: `npx eas-cli@latest update --channel preview --message "대화방 키보드 수정"` (운영은 `--channel production`). 업데이트는 빌드와 같은 프로필의 `channel` 로만 간다
+3. 앱은 실행할 때 새 업데이트를 내려받고 **다음 실행부터** 적용한다
+
+- 업데이트는 **같은 fingerprint 로 만든 빌드에만** 간다. 네이티브 라이브러리를 더하거나 `app.json` 의 네이티브 설정(권한·플러그인·아이콘 등)을 바꿨다면 `eas update` 가 아니라 새 빌드가 필요하다
+- 개발 빌드(`development`)는 PC 의 Metro 에서 JS 를 받으므로 OTA 와 무관하다
+- 되돌리기: `npx eas-cli@latest update:rollback`
+
 
 ## 검증 명령
 

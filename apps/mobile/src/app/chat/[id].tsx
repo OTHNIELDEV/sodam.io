@@ -5,6 +5,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View, type ScrollViewProps } from "react-native";
 import { KeyboardGestureArea, KeyboardStickyView, type KeyboardChatScrollViewRef } from "react-native-keyboard-controller";
+import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Avatar } from "@/components/avatar";
 import { ChatScrollView } from "@/components/chat-scroll-view";
@@ -89,6 +90,11 @@ export default function ChatRoom() {
   const ids = useRef(new Set<string>());
   const scrollRef = useRef<KeyboardChatScrollViewRef | null>(null);
   const scrollToEndAfterRender = useRef(false);
+  // '새 메시지 ↓' — 목록 끝(최신)이 안 보이는 동안 받은 상대 메시지 수
+  const [showJump, setShowJump] = useState(false);
+  const [unseen, setUnseen] = useState(0);
+  const atEnd = useRef(true);
+  const jumpTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const insets = useSafeAreaInsets();
   // '번역 중' 표시와 상대 현지 시각을 위한 시계 (렌더 중 Date.now() 호출 금지)
   const [now, setNow] = useState(() => Date.now());
@@ -181,7 +187,10 @@ export default function ChatRoom() {
         upsert([
           { id: m.id, sender_id: m.sender_id, body: m.body, created_at: m.created_at, read_at: m.read_at, source_lang: m.source_lang, safety_flags: m.safety_flags ?? [], status: undefined },
         ]);
-        if (payload.eventType === "INSERT" && m.sender_id !== me) void markRead();
+        if (payload.eventType === "INSERT" && m.sender_id !== me) {
+          void markRead();
+          if (!atEnd.current) setUnseen((n) => n + 1);
+        }
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "message_translations", filter: `target_lang=eq.${myLang}` }, (payload) => {
         const tr = payload.new as { message_id: string; text: string; cultural_note: string | null };
@@ -197,6 +206,26 @@ export default function ChatRoom() {
       supabase.removeChannel(channel);
     };
   }, [id, me, myLang, upsert, markRead, reloadEnt]);
+
+  /**
+   * 목록 끝이 보이는지 (키보드 라이브러리가 UI 스레드에서 판정, 끝에서 20px 이내).
+   * 처음 열 때·말풍선이 커지는 순간처럼 잠깐 벗어나는 경우에 버튼이 깜빡이지 않도록 0.4초 뒤에 띄운다.
+   */
+  const onEndVisible = useCallback((visible: boolean) => {
+    atEnd.current = visible;
+    clearTimeout(jumpTimer.current);
+    if (visible) {
+      setShowJump(false);
+      setUnseen(0);
+    } else {
+      jumpTimer.current = setTimeout(() => setShowJump(true), 400);
+    }
+  }, []);
+  useEffect(() => () => clearTimeout(jumpTimer.current), []);
+
+  function jumpToLatest() {
+    scrollRef.current?.scrollToEnd({ animated: true });
+  }
 
   // 내가 보낸 직후에는 위로 스크롤해 있었더라도 맨 아래로 (새 말풍선이 그려진 다음 프레임에)
   useEffect(() => {
@@ -281,8 +310,8 @@ export default function ChatRoom() {
   const subtitle = other ? [countryName(other.country), local ? tf("chat.local", { time: local }) : null].filter(Boolean).join(" · ") : "";
 
   const renderScroll = useCallback(
-    (props: ScrollViewProps) => <ChatScrollView {...props} bottomOffset={insets.bottom} scrollRef={scrollRef} />,
-    [insets.bottom],
+    (props: ScrollViewProps) => <ChatScrollView {...props} bottomOffset={insets.bottom} scrollRef={scrollRef} onEndVisible={onEndVisible} />,
+    [insets.bottom, onEndVisible],
   );
 
   const pending = (m: ChatMessage) =>
@@ -371,6 +400,24 @@ export default function ChatRoom() {
           }}
         />
 
+        {/* 입력창 바로 위 오른쪽. 입력창과 같이 키보드를 따라 움직인다 */}
+        {showJump ? (
+          <KeyboardStickyView offset={{ opened: insets.bottom }} pointerEvents="box-none" style={[styles.jumpWrap, { bottom: composerHeight + space.sm }]}>
+            <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={unseen > 0 ? `${tf("chat.newMessages", { n: unseen })} · ${t("chat.jumpLatest")}` : t("chat.jumpLatest")}
+                onPress={jumpToLatest}
+                hitSlop={6}
+                style={({ pressed }) => [styles.jump, unseen > 0 && styles.jumpNew, pressed && { opacity: 0.85 }]}
+              >
+                {unseen > 0 ? <Text style={styles.jumpText}>{tf("chat.newMessages", { n: unseen > 99 ? "99+" : unseen })}</Text> : null}
+                <Icon name="arrowDown" size={16} color={unseen > 0 ? "#FFFFFF" : colors.ink} />
+              </Pressable>
+            </Animated.View>
+          </KeyboardStickyView>
+        ) : null}
+
         {/* 입력창은 키보드에 붙어 같은 프레임으로 움직인다. 열렸을 때는 하단 안전 영역만큼 덜 올라간다 */}
         <KeyboardStickyView offset={{ opened: insets.bottom }} onLayout={(e) => setComposerHeight(e.nativeEvent.layout.height)}>
           {conv?.closed ? (
@@ -419,6 +466,23 @@ const styles = StyleSheet.create({
   trOn: { backgroundColor: colors.primaryTint },
   trOff: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
   matchedNote: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.sand },
+  jumpWrap: { position: "absolute", right: 14 },
+  jump: {
+    minWidth: 40,
+    height: 40,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    boxShadow: "0 2px 8px rgba(28, 28, 28, 0.14)",
+  },
+  jumpNew: { backgroundColor: colors.primary, borderColor: colors.primary },
+  jumpText: { fontSize: 13, fontWeight: "700", color: "#FFFFFF" },
   closed: { textAlign: "center", padding: space.lg, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.line },
   composer: { gap: space.sm, paddingHorizontal: space.md, paddingTop: space.sm, paddingBottom: space.sm, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.surface },
   input: {

@@ -7,6 +7,7 @@ const ICONS = {
   close: { ios: "xmark", android: "close", web: "close" },
   send: { ios: "paperplane", android: "send", web: "send" },
   arrowUp: { ios: "arrow.up", android: "arrow_upward", web: "arrow_upward" },
+  arrowDown: { ios: "arrow.down", android: "arrow_downward", web: "arrow_downward" },
   back: { ios: "chevron.left", android: "arrow_back", web: "arrow_back" },
   chevron: { ios: "chevron.right", android: "chevron_right", web: "chevron_right" },
   more: { ios: "ellipsis", android: "more_vert", web: "more_vert" },

@@ -1,8 +1,8 @@
 import type { Ref, RefObject } from "react";
 import type { ScrollViewProps } from "react-native";
-import { KeyboardChatScrollView, type KeyboardChatScrollViewRef } from "react-native-keyboard-controller";
+import { KeyboardChatScrollView, type KeyboardChatScrollViewProps, type KeyboardChatScrollViewRef } from "react-native-keyboard-controller";
 
-type Props = ScrollViewProps & {
+type Props = ScrollViewProps & Pick<KeyboardChatScrollViewProps, "onEndVisible"> & {
   ref?: Ref<KeyboardChatScrollViewRef>;
   /**
    * 화면 아래끝과 목록 아래끝 사이에서 키보드에 덮이는 높이 (하단 안전 영역).
