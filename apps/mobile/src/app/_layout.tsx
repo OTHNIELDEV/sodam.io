@@ -4,11 +4,13 @@ import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SessionProvider, useAccount } from "@/lib/session";
+import { useOtaUpdates } from "@/lib/updates";
 import { colors } from "@/lib/theme";
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
+  useOtaUpdates();
   return (
     // 키보드 높이를 프레임 단위로 받아 대화방 입력창·목록이 키보드와 함께 움직이게 한다 (iOS·Android 공통)
     <KeyboardProvider>

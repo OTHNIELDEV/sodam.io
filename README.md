@@ -106,7 +106,7 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 
 ## 앱 빌드 (EAS · iOS·Android 동시)
 
-설정은 `apps/mobile/eas.json`. 처음 한 번 `apps/mobile` 에서 `npx eas-cli@latest init` 으로 Expo 프로젝트를 연결한다 (`app.json` 에 projectId 가 추가됨). 이후 명령도 모두 `apps/mobile` 에서 실행한다.
+설정은 `apps/mobile/eas.json`. Expo 프로젝트 `@sangsoolee/sodam` 에 연결되어 있다 (`app.json` 의 `extra.eas.projectId`). 명령은 모두 `apps/mobile` 에서 실행한다.
 
 | 프로필 | 용도 | 명령 |
 | --- | --- | --- |
@@ -122,9 +122,14 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 
 `expo-updates` 설치됨, `runtimeVersion` 정책은 `fingerprint` (네이티브 의존성·설정이 바뀌면 런타임 버전이 자동으로 바뀜).
 
-1. 최초 1회: `npx eas-cli@latest init` 다음에 `npx eas-cli@latest update:configure` → `app.json` 에 `updates.url` 이 추가된다. 그 뒤 만든 빌드부터 업데이트를 받는다
+1. 연결 완료: `app.json` 의 `updates.url` 이 설정되어 있어, 지금부터 만드는 `preview`·`production` 빌드는 업데이트를 받는다
 2. 배포: `npx eas-cli@latest update --channel preview --message "대화방 키보드 수정"` (운영은 `--channel production`). 업데이트는 빌드와 같은 프로필의 `channel` 로만 간다
-3. 앱은 실행할 때 새 업데이트를 내려받고 **다음 실행부터** 적용한다
+3. 적용 시점은 채널마다 다르다 (`src/lib/updates.ts`)
+
+| 채널 | 확인 | 적용 |
+| --- | --- | --- |
+| `preview` | 실행할 때 + 앱이 다시 앞으로 올 때 (10분 간격) | **내려받는 즉시 재시작** — 테스터가 바로 확인 |
+| `production` | 같음 | **다음 실행 때** — 대화 중 갑작스러운 재시작 방지 |
 
 - 업데이트는 **같은 fingerprint 로 만든 빌드에만** 간다. 네이티브 라이브러리를 더하거나 `app.json` 의 네이티브 설정(권한·플러그인·아이콘 등)을 바꿨다면 `eas update` 가 아니라 새 빌드가 필요하다
 - 개발 빌드(`development`)는 PC 의 Metro 에서 JS 를 받으므로 OTA 와 무관하다
@@ -182,4 +187,4 @@ Supabase Dashboard → Edge Functions → Secrets:
 2. Vault 에 `sodam_project_url`(프로젝트 URL)·`sodam_db_webhook_secret`(임의값) 등록 — 없으면 번역 트리거는 아무것도 보내지 않는다
 3. `supabase functions deploy` (verify_jwt 는 `supabase/config.toml` 기준) → 위 시크릿 입력
 4. Vercel: 루트 `apps/web`, Node 22, `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_SITE_URL`
-5. EAS: `apps/mobile` 에서 `npx eas-cli@latest init` → `npx eas-cli@latest build --profile development --platform all` (위 '앱 빌드' 참고)
+5. EAS: `apps/mobile` 에서 `npx eas-cli@latest build --profile development --platform all` (위 '앱 빌드' 참고. 다른 Expo 계정으로 옮길 때만 `eas init` 을 다시 한다)

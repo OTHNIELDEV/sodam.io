@@ -60,6 +60,15 @@
       "ko": "./locales/ko.json",
       "vi": "./locales/vi.json",
       "en": "./locales/en.json"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "13d23c60-e3d4-4caa-8cb7-eb787973db64"
+      }
+    },
+    "owner": "sangsoolee",
+    "updates": {
+      "url": "https://u.expo.dev/13d23c60-e3d4-4caa-8cb7-eb787973db64"
     }
   }
 }
