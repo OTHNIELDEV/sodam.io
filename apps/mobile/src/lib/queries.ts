@@ -18,6 +18,15 @@ export async function profilesByIds(ids: string[]): Promise<Map<string, PublicPr
 }
 
 /**
+ * 내 대화 상대 중 이용 제한(정지·영구정지)된 사람 → 닉네임(프로필 열람이 막히므로 여기서 받는다, 삭제 후엔 null).
+ * 이유는 알려 주지 않는다. 해제되면 목록에서 빠진다.
+ */
+export async function restrictedPartners(): Promise<Map<string, string | null>> {
+  const { data } = await supabase.rpc("restricted_partners");
+  return new Map((data ?? []).map((r) => [r.user_id, r.nickname]));
+}
+
+/**
  * 상대 소개의 내 언어 번역. translate-bio 함수가 소개 저장 시 미리 만들어 둔다 (20261204000000_bio_translations.sql).
  * 없거나(같은 언어·번역 전) 아직 불러오는 중이면 null → 원문을 보여 준다. 열람자의 번역 한도는 쓰지 않는다.
  */

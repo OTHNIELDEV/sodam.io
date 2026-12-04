@@ -594,4 +594,108 @@ begin
   raise notice 'ok: underage confirmation rejects with policy, suspends account, records sanction';
 end $$;
 
+-- ---------------------------------------------------------------- 대화 상대 이용 제한: 안내·송신 차단, 해제/확정, 30일 뒤 삭제
+do $$
+declare
+  u1 constant uuid := '11111111-1111-1111-1111-111111111111';
+  u2 constant uuid := '22222222-2222-2222-2222-222222222222';
+  u4 constant uuid := '44444444-4444-4444-4444-444444444444';
+  mid uuid; cid uuid; n int; r record;
+begin
+  insert into public.matches (user_a, user_b) values (u1, u4) returning id into mid;
+  insert into public.conversations (match_id) values (mid) returning id into cid;
+  insert into public.verifications (user_id, method, dedupe_hash, result, provider_ref, verified_at)
+    values (u4, 'passport_ekyc', 'hash-third', 'passed', 'prov-123', now());
+  insert into public.photos (user_id, r2_key, position, moderation_status) values (u4, 'photo/' || u4 || '/a.jpg', 0, 'approved');
+
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u1::text, true);
+  if not public.can_send_in_conversation(cid) then raise exception 'FAIL: cannot send to active partner'; end if;
+  if exists (select 1 from public.restricted_partners()) then raise exception 'FAIL: restricted list not empty'; end if;
+  reset role;
+
+  update public.users set status = 'suspended' where id = u4;
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u1::text, true);
+  if public.can_send_in_conversation(cid) then raise exception 'FAIL: can still send to suspended partner'; end if;
+  select * into r from public.restricted_partners();
+  if r.user_id is distinct from u4 or r.nickname not like 'Third%' then raise exception 'FAIL: restricted partner %', r; end if;
+  begin
+    insert into public.messages (conversation_id, sender_id, body) values (cid, u1, 'hello?');
+    raise exception 'FAIL: message to suspended partner accepted';
+  exception when insufficient_privilege then null; end;
+  -- 매치가 없는 사람은 제한 여부를 알 수 없다
+  perform set_config('request.jwt.claim.sub', u2::text, true);
+  if exists (select 1 from public.restricted_partners() where user_id = u4) then raise exception 'FAIL: non-partner sees restriction'; end if;
+  -- 운영자 아님 → 정지 목록·처리 불가
+  begin perform * from public.admin_suspended_accounts(); raise exception 'FAIL: non-admin listed suspensions';
+  exception when insufficient_privilege then null; end;
+  begin perform public.admin_resolve_suspension(u4, true); raise exception 'FAIL: non-admin resolved';
+  exception when insufficient_privilege then null; end;
+  reset role;
+
+  insert into public.admins (user_id) values (u1);
+  insert into public.sanctions (user_id, type, reason) values (u4, 'suspend_pending_review', 'underage_suspected_photo');
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u1::text, true);
+  select * into r from public.admin_suspended_accounts() where user_id = u4;
+  if r.nickname not like 'Third%' or r.verification_method is distinct from 'passport_ekyc' or r.birth_year is distinct from 1992::smallint then
+    raise exception 'FAIL: suspended account row %', r;
+  end if;
+  -- 성인 확인 → 해제: 대화 다시 열림
+  perform public.admin_resolve_suspension(u4, false, '여권 재확인');
+  if not public.can_send_in_conversation(cid) then raise exception 'FAIL: reinstated partner still blocked'; end if;
+  begin perform public.admin_resolve_suspension(u4, false); raise exception 'FAIL: resolved a non-suspended user';
+  exception when no_data_found then null; end;
+  reset role;
+  if not exists (select 1 from public.sanctions where user_id = u4 and type = 'reinstated' and reason = 'identity_rechecked: 여권 재확인' and issued_by = u1) then
+    raise exception 'FAIL: reinstatement not recorded';
+  end if;
+
+  -- 다시 정지 → 미성년 확정: 영구정지 + 30일 뒤 삭제 예약
+  update public.users set status = 'suspended' where id = u4;
+  insert into public.messages (conversation_id, sender_id, body) values (cid, u4, 'xin chào');
+  insert into public.messages (conversation_id, sender_id, body) values (cid, u1, 'hi');
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u1::text, true);
+  perform public.admin_resolve_suspension(u4, true);
+  reset role;
+  if (select status from public.users where id = u4) <> 'banned' then raise exception 'FAIL: not banned'; end if;
+  if not exists (select 1 from public.sanctions where user_id = u4 and type = 'permanent_ban' and reason = 'underage_confirmed') then
+    raise exception 'FAIL: ban not recorded';
+  end if;
+  if (select purge_after from public.account_purges where user_id = u4) not between now() + interval '29 days' and now() + interval '31 days' then
+    raise exception 'FAIL: purge not scheduled in 30 days';
+  end if;
+
+  -- 삭제: 기한 전·보존 요청 중에는 안 지움, 끝나면 한 번만
+  if public.purge_restricted_accounts() <> 0 then raise exception 'FAIL: purged before 30 days'; end if;
+  update public.account_purges set purge_after = now() - interval '1 minute', legal_hold_until = now() + interval '1 day' where user_id = u4;
+  if public.purge_restricted_accounts() <> 0 then raise exception 'FAIL: purged under legal hold'; end if;
+  update public.account_purges set legal_hold_until = null where user_id = u4;
+  if public.purge_restricted_accounts() <> 1 then raise exception 'FAIL: purge did not run'; end if;
+  if exists (select 1 from public.photos where user_id = u4) or exists (select 1 from public.messages where sender_id = u4)
+     or exists (select 1 from public.profiles where user_id = u4) then
+    raise exception 'FAIL: personal data left after purge';
+  end if;
+  if not exists (select 1 from public.messages where sender_id = u1 and conversation_id = cid) then raise exception 'FAIL: partner messages deleted'; end if;
+  if (select provider_ref from public.verifications where user_id = u4) is not null
+     or not exists (select 1 from public.verifications where user_id = u4 and dedupe_hash = 'hash-third') then
+    raise exception 'FAIL: verification should keep only the dedupe hash';
+  end if;
+  if (select count(*) from public.sanctions where user_id = u4) < 3 then raise exception 'FAIL: sanction history lost'; end if;
+  if public.purge_restricted_accounts() <> 0 then raise exception 'FAIL: purged twice'; end if;
+  -- 프로필이 지워져도 대화 상대 안내는 남는다(닉네임 없이)
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u1::text, true);
+  select * into r from public.restricted_partners();
+  if r.user_id is distinct from u4 or r.nickname is not null then raise exception 'FAIL: restricted after purge %', r; end if;
+  reset role;
+  if to_regclass('public.account_purges') is null or (select relrowsecurity from pg_class where oid = 'public.account_purges'::regclass) is not true then
+    raise exception 'FAIL: account_purges must have RLS';
+  end if;
+  delete from public.admins where user_id = u1;
+  raise notice 'ok: restricted partner notice + send block, reinstate/confirm by admin, 30-day purge with legal hold';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'

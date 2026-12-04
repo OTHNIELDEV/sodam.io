@@ -105,7 +105,16 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 **미성년 확인 시 계정 처리**: 검수 화면의 반려 패널에서 '반려 + 계정 정지'를 누르면(확인 한 번 더)
 - 사진은 '운영 정책' 공통 사유로 반려, 계정은 `suspended`, 제재 이력 `sanctions` 에 `suspend_pending_review`(사유 `underage_suspected_photo`, 처리한 운영자)로 남는다.
 - 정지는 기간 없이 운영자가 본인인증 결과를 다시 확인할 때까지 유지. 정지된 사용자는 '계정 이용이 제한됐어요' 화면만 보며(사유는 표시하지 않음), 다른 사람의 목록·대화에서 빠진다.
-- 해제는 대시보드 SQL 로: `update public.users set status = 'active' where id = '<user_id>';` 와 함께 판단 근거를 `sanctions` 에 남긴다.
+- 이후 처리는 '나' 탭 → '정지 계정 확인 (운영자)'에서: 생년·성별·국가·본인인증 방식과 일시·반려 사진 수를 보고 판단 근거 메모와 함께
+  - **성인 확인 · 정지 해제** → `active` + 제재 이력 `reinstated`
+  - **미성년 확정 · 영구 정지** → `banned` + 제재 이력 `permanent_ban`(`underage_confirmed`) + 30일 뒤 삭제 예약(`account_purges`)
+
+**대화 상대가 이용 제한됐을 때**: 상대 대화 목록에는 '이용 제한된 계정이에요', 대화방에는 입력창 대신 안내(약속 취소 · 돈·사진·연락처 요구 시 신고)가 보인다. 정지 사유(미성년 등)는 알리지 않는다. 제한된 사람에게는 메시지를 보낼 수 없고(RLS), 해제되면 안내가 사라지고 대화가 다시 열린다.
+
+**개인정보 보관 기간 (미성년 확정 계정)**: 영구 정지 후 **30일** 보관(수사 협조 요청 대비) → 매일 03:30 KST `purge_restricted_accounts()` 가 사진·보낸 메시지·프로필을 지우고, 파일은 이어지는 미디어 정리(04:00 KST)가 지운다.
+- 남기는 것: `users` 행(`banned`) · 본인인증 중복 차단 해시(재가입 차단, 인증사 참조값은 삭제) · 제재 이력 · 신고 증거(`reports.snapshot`, 신고 처리 기준을 따름)
+- 수사기관 보존 요청이 오면 삭제를 미룬다: `update public.account_purges set legal_hold_until = '<보존 기한>' where user_id = '<user_id>';`
+- 30일 안에 해제된 계정은 지우지 않는다.
 
 ## 웹 테스트 빌드 (Supabase 브랜치)
 

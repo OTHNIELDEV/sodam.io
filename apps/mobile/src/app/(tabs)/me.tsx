@@ -81,7 +81,10 @@ export default function Me() {
       {profile ? <PhotoEditor userId={profile.user_id} /> : null}
 
       {isAdmin ? (
-        <Button label={t("me.admin")} variant="outline" icon="verified" onPress={() => router.push("/admin/photos")} style={{ marginTop: space.lg }} />
+        <View style={{ gap: space.sm, marginTop: space.lg }}>
+          <Button label={t("me.admin")} variant="outline" icon="verified" onPress={() => router.push("/admin/photos")} />
+          <Button label={t("me.adminAccounts")} variant="outline" onPress={() => router.push("/admin/accounts")} />
+        </View>
       ) : null}
 
       {ent ? (

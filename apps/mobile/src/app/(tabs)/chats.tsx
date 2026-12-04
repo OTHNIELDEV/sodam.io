@@ -5,7 +5,7 @@ import { Avatar } from "@/components/avatar";
 import type { PublicProfile } from "@/components/profile-card";
 import { Screen } from "@/components/ui";
 import { formatDate, formatTime, t } from "@/lib/i18n";
-import { profilesByIds } from "@/lib/queries";
+import { profilesByIds, restrictedPartners } from "@/lib/queries";
 import { useAccount } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, space, type } from "@/lib/theme";
@@ -13,6 +13,9 @@ import { colors, radius, space, type } from "@/lib/theme";
 type Row = {
   id: string;
   closed: boolean;
+  /** 상대가 이용 제한됨 — 이유는 표시하지 않는다 */
+  restricted: boolean;
+  restrictedName?: string | null;
   otherId: string;
   other?: PublicProfile;
   lastAt: string | null;
@@ -47,8 +50,9 @@ export default function Chats() {
       closed: !!c.matches.closed_at,
       otherId: c.matches.user_a === me ? c.matches.user_b : c.matches.user_a,
     }));
-    const [profiles, details] = await Promise.all([
+    const [profiles, restricted, details] = await Promise.all([
       profilesByIds(list.map((r) => r.otherId)),
+      restrictedPartners(),
       // 대화방 수가 많아지면 RPC 하나로 합친다 (MVP: 방마다 최신 1건 + 안 읽은 수)
       Promise.all(
         list.map(async (r) => {
@@ -76,7 +80,15 @@ export default function Chats() {
         }),
       ),
     ]);
-    setRows(list.map((r, i) => ({ ...r, ...details[i], other: profiles.get(r.otherId) })));
+    setRows(
+      list.map((r, i) => ({
+        ...r,
+        ...details[i],
+        other: profiles.get(r.otherId),
+        restricted: restricted.has(r.otherId),
+        restrictedName: restricted.get(r.otherId),
+      })),
+    );
   }, [me, myLang]);
 
   useFocusEffect(useCallback(() => void load(), [load]));
@@ -94,21 +106,21 @@ export default function Chats() {
           <Link key={r.id} href={{ pathname: "/chat/[id]", params: { id: r.id } }} asChild>
             <Pressable
               accessibilityRole="button"
-              style={({ pressed }) => [styles.row, r.closed && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
+              style={({ pressed }) => [styles.row, (r.closed || r.restricted) && { opacity: 0.55 }, pressed && { opacity: 0.85 }]}
             >
-              <Avatar seed={r.otherId} name={r.other?.nickname ?? "?"} size={52} />
+              <Avatar seed={r.otherId} name={r.other?.nickname ?? r.restrictedName ?? "?"} size={52} />
               <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
                 <View style={styles.line}>
                   <Text style={type.h3} numberOfLines={1}>
-                    {r.other?.nickname ?? "—"}
+                    {r.other?.nickname ?? r.restrictedName ?? "—"}
                   </Text>
                   <Text style={type.small}>{when(r.lastAt)}</Text>
                 </View>
                 <View style={styles.line}>
-                  <Text style={[type.muted, { flex: 1 }]} numberOfLines={1}>
-                    {r.closed ? t("chat.closed") : r.preview}
+                  <Text style={[type.muted, { flex: 1 }, r.restricted && { color: colors.danger }]} numberOfLines={1}>
+                    {r.restricted ? t("chat.restrictedShort") : r.closed ? t("chat.closed") : r.preview}
                   </Text>
-                  {r.unread > 0 && !r.closed ? <Text style={styles.badge}>{r.unread > 99 ? "99+" : r.unread}</Text> : null}
+                  {r.unread > 0 && !r.closed && !r.restricted ? <Text style={styles.badge}>{r.unread > 99 ? "99+" : r.unread}</Text> : null}
                 </View>
               </View>
             </Pressable>

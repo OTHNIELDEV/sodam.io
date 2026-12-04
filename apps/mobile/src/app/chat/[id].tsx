@@ -8,9 +8,9 @@ import { Icon } from "@/components/icon";
 import { MessageBubble, SafetyNotice, type ChatMessage } from "@/components/message-bubble";
 import type { PublicProfile } from "@/components/profile-card";
 import { ReportSheet } from "@/components/sheets";
-import { IconButton } from "@/components/ui";
+import { Button, IconButton } from "@/components/ui";
 import { countryName, formatDate, localTimeIn, t, tf } from "@/lib/i18n";
-import { profilesByIds, useEntitlements } from "@/lib/queries";
+import { profilesByIds, restrictedPartners, useEntitlements } from "@/lib/queries";
 import { useAccount } from "@/lib/session";
 import { supabase } from "@/lib/supabase";
 import { colors, radius, space, type } from "@/lib/theme";
@@ -19,7 +19,8 @@ const PAGE = 50;
 /** 번역이 이 시간 안에 오지 않으면 '번역 중' 표시를 거둔다 (한도 초과·같은 언어 등) */
 const PENDING_MS = 30_000;
 
-type Conv = { otherId: string; matchedAt: string; closed: boolean };
+/** restricted: 상대가 이용 제한됨(정지·영구정지). 이유는 알리지 않고 안전 안내만 보여 준다 */
+type Conv = { otherId: string; matchedAt: string; closed: boolean; restricted: boolean; restrictedName: string | null };
 
 /**
  * 대화방 (디자인 캔버스 '③ 대화방 — 같은 대화, 다른 언어') — 제안서 7장 '메시지 전송 흐름'
@@ -76,8 +77,14 @@ export default function ChatRoom() {
         .single();
       if (c) {
         const otherId = c.matches.user_a === me ? c.matches.user_b : c.matches.user_a;
-        setConv({ otherId, matchedAt: c.matches.matched_at, closed: !!c.matches.closed_at });
-        const profiles = await profilesByIds([otherId]);
+        const [profiles, restricted] = await Promise.all([profilesByIds([otherId]), restrictedPartners()]);
+        setConv({
+          otherId,
+          matchedAt: c.matches.matched_at,
+          closed: !!c.matches.closed_at,
+          restricted: restricted.has(otherId),
+          restrictedName: restricted.get(otherId) ?? null,
+        });
         setOther(profiles.get(otherId) ?? null);
       }
       const { data } = await supabase
@@ -167,7 +174,7 @@ export default function ChatRoom() {
     return true;
   }
 
-  const partner = { id: conv?.otherId ?? "", name: other?.nickname ?? "" };
+  const partner = { id: conv?.otherId ?? "", name: other?.nickname ?? conv?.restrictedName ?? "" };
   const quotaOut = !!ent && ent.daily_translations !== null && ent.translations_used_today >= ent.daily_translations;
   const quotaLine = !ent
     ? ""
@@ -253,7 +260,21 @@ export default function ChatRoom() {
           }}
         />
 
-        {conv?.closed ? (
+        {conv?.restricted ? (
+          <View style={styles.restricted} accessibilityRole="alert">
+            <View style={{ flexDirection: "row", gap: space.sm }}>
+              <Icon name="shieldAlert" size={18} color={colors.danger} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={{ fontSize: 14, fontWeight: "700", color: colors.danger }}>{t("chat.restrictedTitle")}</Text>
+                <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink }}>{t("chat.restrictedBody")}</Text>
+                <Text style={{ fontSize: 13, lineHeight: 19, color: colors.ink }}>{t("chat.restrictedSafety")}</Text>
+              </View>
+            </View>
+            {!conv.closed ? (
+              <Button label={t("chat.report")} variant="danger" size="sm" onPress={() => setReporting(true)} style={{ alignSelf: "flex-end" }} />
+            ) : null}
+          </View>
+        ) : conv?.closed ? (
           <Text style={[type.muted, { textAlign: "center", padding: space.lg }]}>{t("chat.closed")}</Text>
         ) : (
           <View style={styles.composer}>
@@ -312,5 +333,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.ink,
   },
+  restricted: { gap: space.sm, margin: space.md, padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.danger, backgroundColor: colors.surface },
   quotaOut: { fontSize: 12, lineHeight: 17, color: colors.noteInk, backgroundColor: colors.accentTint, padding: space.sm, borderRadius: radius.sm, overflow: "hidden" },
 });
