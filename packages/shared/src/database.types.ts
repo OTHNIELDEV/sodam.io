@@ -425,7 +425,9 @@ export type Database = {
       moderation_queue: {
         Row: {
           ai_summary: string | null;
+          alerted_at: string | null;
           created_at: string;
+          escalated_at: string | null;
           flags: Database["public"]["Enums"]["safety_flag"][];
           id: string;
           labels: string[];
@@ -441,7 +443,9 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           ai_summary?: string | null;
+          alerted_at?: string | null;
           created_at?: string;
+          escalated_at?: string | null;
           flags?: Database["public"]["Enums"]["safety_flag"][];
           id?: string;
           labels?: string[];
@@ -456,7 +460,9 @@ export type Database = {
         };
         Update: {
           ai_summary?: string | null;
+          alerted_at?: string | null;
           created_at?: string;
+          escalated_at?: string | null;
           flags?: Database["public"]["Enums"]["safety_flag"][];
           id?: string;
           labels?: string[];
@@ -1019,7 +1025,10 @@ export type Database = {
       };
     };
     Functions: {
-      admin_decide_photo: { Args: { p_approve: boolean; p_queue_id: string; p_reason?: string }; Returns: undefined };
+      admin_decide_photo: {
+        Args: { p_approve: boolean; p_queue_id: string; p_reason?: string; p_suspend_user?: boolean };
+        Returns: undefined;
+      };
       admin_photo_queue: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -1061,7 +1070,7 @@ export type Database = {
       report_reason: "spam" | "scam" | "sexual" | "harassment" | "underage" | "fake_profile" | "other";
       report_status: "open" | "reviewing" | "actioned" | "dismissed";
       safety_flag: "money_request" | "external_messenger" | "sexual_coercion";
-      sanction_type: "warning" | "suspend_7d" | "permanent_ban";
+      sanction_type: "warning" | "suspend_7d" | "permanent_ban" | "suspend_pending_review";
       store: "app_store" | "play_store" | "web";
       subscription_status: "active" | "grace" | "cancelled" | "expired" | "refunded";
       user_status: "active" | "suspended" | "banned" | "deleted";
@@ -1189,7 +1198,7 @@ export const Constants = {
       report_reason: ["spam", "scam", "sexual", "harassment", "underage", "fake_profile", "other"],
       report_status: ["open", "reviewing", "actioned", "dismissed"],
       safety_flag: ["money_request", "external_messenger", "sexual_coercion"],
-      sanction_type: ["warning", "suspend_7d", "permanent_ban"],
+      sanction_type: ["warning", "suspend_7d", "permanent_ban", "suspend_pending_review"],
       store: ["app_store", "play_store", "web"],
       subscription_status: ["active", "grace", "cancelled", "expired", "refunded"],
       user_status: ["active", "suspended", "banned", "deleted"],

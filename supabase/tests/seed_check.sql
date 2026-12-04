@@ -147,4 +147,39 @@ do $$ begin
 end $$;
 rollback;
 
+-- 7) 운영 알림: P1 만 바로 Slack, 기준 초과는 한 번 더 (웹훅 주소 없으면 조용히 건너뜀)
+begin;
+do $$
+declare n int; r record; q uuid;
+begin
+  select count(*) into n from net._requests;
+  insert into public.moderation_queue (source, priority, ai_summary) values ('auto_photo', 1, 'no hook yet') returning id into q;
+  if (select count(*) from net._requests) <> n or (select alerted_at from public.moderation_queue where id = q) is not null then
+    raise exception 'FAIL: alert sent without webhook url';
+  end if;
+  perform vault.create_secret('https://hooks.example.test/T000/B000/x', 'sodam_ops_alert_webhook_url');
+  insert into public.moderation_queue (source, priority, labels, ai_summary, created_at)
+    values ('auto_photo', 1, '{possible_minor}', '앳된 얼굴', now() - interval '2 hours') returning id into q;
+  select * into r from net._requests order by id desc limit 1;
+  if r.url <> 'https://hooks.example.test/T000/B000/x' or r.body->>'text' not like '%P1%possible_minor%앳된 얼굴%' then
+    raise exception 'FAIL: urgent alert %', r;
+  end if;
+  if (select alerted_at from public.moderation_queue where id = q) is null then raise exception 'FAIL: alerted_at not set'; end if;
+  select count(*) into n from net._requests;
+  insert into public.moderation_queue (source, priority) values ('auto_photo', 3);
+  if (select count(*) from net._requests) <> n then raise exception 'FAIL: alerted non-urgent item'; end if;
+  -- 신고(미성년)도 P1 → 알림
+  insert into public.reports (reporter_id, target_id, reason)
+    values ('a0000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000002', 'underage');
+  select * into r from net._requests order by id desc limit 1;
+  if r.body->>'text' not like '%신고(underage)%' then raise exception 'FAIL: report alert %', r.body; end if;
+  -- 기준 초과: 1시간 넘은 P1(2시간 전 것) 1건만, 한 번만
+  if public.escalate_overdue_moderation() <> 1 then raise exception 'FAIL: escalation count'; end if;
+  select * into r from net._requests order by id desc limit 1;
+  if r.body->>'text' not like '%기준 초과%1건%' then raise exception 'FAIL: escalation text %', r.body; end if;
+  if public.escalate_overdue_moderation() <> 0 then raise exception 'FAIL: escalated twice'; end if;
+  raise notice 'ok: P1 items alert Slack at once, overdue ones once more, nothing without a webhook';
+end $$;
+rollback;
+
 \echo 'SEED CHECK PASSED'

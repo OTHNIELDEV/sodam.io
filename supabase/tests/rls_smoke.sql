@@ -564,4 +564,34 @@ begin
   raise notice 'ok: photo review is admin-only, rejection needs a valid reason, owner sees it';
 end $$;
 
+-- ---------------------------------------------------------------- 미성년 확인: 반려 + 계정 정지 + 제재 이력
+do $$
+declare
+  u_admin constant uuid := '11111111-1111-1111-1111-111111111111';
+  u_user  constant uuid := '22222222-2222-2222-2222-222222222222';
+  p1 uuid; q1 uuid;
+begin
+  insert into public.photos (user_id, r2_key, position) values (u_user, 'photo/' || u_user || '/minor.jpg', 4) returning id into p1;
+  insert into public.moderation_queue (source, photo_id, labels, priority) values ('auto_photo', p1, '{possible_minor}', 1) returning id into q1;
+  insert into public.admins (user_id) values (u_admin);
+  set local role authenticated;
+  perform set_config('request.jwt.claim.sub', u_admin::text, true);
+  begin perform public.admin_decide_photo(q1, true, null, true); raise exception 'FAIL: approve + suspend accepted';
+  exception when invalid_parameter_value then null; end;
+  perform public.admin_decide_photo(q1, false, 'face_not_visible', true);
+  reset role;
+  if (select status from public.users where id = u_user) <> 'suspended' then raise exception 'FAIL: user not suspended'; end if;
+  if (select rejection_reason from public.photos where id = p1) <> 'policy' then raise exception 'FAIL: suspend should hide specific reason'; end if;
+  if not exists (select 1 from public.sanctions where user_id = u_user and type = 'suspend_pending_review' and issued_by = u_admin) then
+    raise exception 'FAIL: sanction not recorded';
+  end if;
+  -- 정지된 사용자는 다른 사람 화면·대화에서 빠진다
+  if public.is_verified_active(u_user) then raise exception 'FAIL: suspended user still active'; end if;
+  -- 뒷정리 (제재 이력은 추가 전용이라 남긴다)
+  update public.users set status = 'active' where id = u_user;
+  delete from public.photos where id = p1;
+  delete from public.admins where user_id = u_admin;
+  raise notice 'ok: underage confirmation rejects with policy, suspends account, records sanction';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'

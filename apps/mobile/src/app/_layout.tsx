@@ -30,6 +30,8 @@ function RootNavigator() {
   if (loading) return null;
 
   const signedIn = !!session;
+  // 정지(미성년 확인 등)·영구정지 계정은 정지 안내만 본다. 본인인증을 다시 하게 두지 않는다
+  const suspended = user?.status === "suspended" || user?.status === "banned";
   const verified = !!user?.adult_verified_at && user.status === "active";
   const ready = signedIn && verified && !!profile;
 
@@ -38,7 +40,10 @@ function RootNavigator() {
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
       </Stack.Protected>
-      <Stack.Protected guard={signedIn && !verified}>
+      <Stack.Protected guard={signedIn && suspended}>
+        <Stack.Screen name="suspended" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !suspended && !verified}>
         <Stack.Screen name="onboarding/verify" />
       </Stack.Protected>
       <Stack.Protected guard={signedIn && verified && !profile}>

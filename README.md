@@ -97,6 +97,16 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 - 운영자 지정은 대시보드 SQL 로만: `insert into public.admins (user_id) select id from auth.users where email = '<운영자 이메일>';` (로컬·테스트 브랜치 시드에서는 민준 테스트 계정이 운영자)
 - 권한 검사는 DB 함수(`admin_photo_queue`·`admin_decide_photo`)가 하고, `admin-photo-queue` 함수는 그 결과에 든 사진만 서명 URL 로 내준다.
 
+**긴급 알림 (Slack)**: 우선순위 1 검수 건(미성년 의심 사진 · 미성년/성적/사기 신고)이 대기열에 들어오는 순간 Slack 채널로 한 줄 알림이 간다. 밤·주말에도 1시간 기준을 지키기 위함.
+- 보내는 내용: 종류 · AI 라벨 · AI 요약(200자) · 대기열 ID 앞 8자리. 사진·닉네임·이메일은 보내지 않는다(검수 화면에서 확인).
+- 1시간 안에 처리되지 않으면 10분마다 확인해 '처리 기준 초과' 알림을 한 번 더 보낸다(같은 건은 한 번만).
+- 설정: Slack 앱 → Incoming Webhooks → 운영 채널용 URL 발급 → Supabase Dashboard → Integrations → Vault 에 이름 `sodam_ops_alert_webhook_url` 로 저장. 없으면 알림만 건너뛰고 대기열은 정상 동작한다.
+
+**미성년 확인 시 계정 처리**: 검수 화면의 반려 패널에서 '반려 + 계정 정지'를 누르면(확인 한 번 더)
+- 사진은 '운영 정책' 공통 사유로 반려, 계정은 `suspended`, 제재 이력 `sanctions` 에 `suspend_pending_review`(사유 `underage_suspected_photo`, 처리한 운영자)로 남는다.
+- 정지는 기간 없이 운영자가 본인인증 결과를 다시 확인할 때까지 유지. 정지된 사용자는 '계정 이용이 제한됐어요' 화면만 보며(사유는 표시하지 않음), 다른 사람의 목록·대화에서 빠진다.
+- 해제는 대시보드 SQL 로: `update public.users set status = 'active' where id = '<user_id>';` 와 함께 판단 근거를 `sanctions` 에 남긴다.
+
 ## 웹 테스트 빌드 (Supabase 브랜치)
 
 운영 DB 와 분리된 Supabase 브랜치(`web-test`)에 시드를 넣고, Expo 웹 빌드를 별도 Vercel 프로젝트로 띄운다. 빌드 설정은 `apps/mobile/vercel.json`.
@@ -152,6 +162,8 @@ Supabase Dashboard → Edge Functions → Secrets:
 | `REVENUECAT_WEBHOOK_SECRET` | RevenueCat 웹훅 Authorization 값과 동일 | 결제 반영 불가 |
 | `R2_ACCOUNT_ID`·`R2_ACCESS_KEY_ID`·`R2_SECRET_ACCESS_KEY`·`R2_BUCKET` | Cloudflare R2 (버킷 비공개, 토큰은 그 버킷만 Object Read & Write) | Supabase Storage `media` 버킷을 찾다가 사진 업로드·열람 실패 |
 | `IDENTITY_PROVIDER` | 사업자 계약 후 `kr_pass`·`vn_ekyc` (원격에서 `mock` 은 거부됨) | 본인인증 불가 |
+
+Vault(Dashboard → Integrations → Vault): `sodam_ops_alert_webhook_url` = Slack Incoming Webhook URL — 없으면 긴급 검수 알림이 가지 않는다.
 
 그 밖: Auth → URL Configuration 에 앱 딥링크 `sodam://` 추가, 이메일 OTP 발송용 SMTP 설정, 커스텀 도메인 연결 후 Vercel `NEXT_PUBLIC_SITE_URL` 교체.
 

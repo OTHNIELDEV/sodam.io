@@ -1,7 +1,7 @@
 import { Image } from "expo-image";
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Platform, StyleSheet, Text, View } from "react-native";
 import { rejectionText } from "@/components/photo-editor";
 import { Button, Card, Chip, Pill, Screen } from "@/components/ui";
 import { countryName, genderName, t, tf, type StringKey } from "@/lib/i18n";
@@ -39,6 +39,16 @@ const REASONS = [
   "contact_info",
   "violent_or_hateful",
 ] as const;
+
+function confirmSuspend(): Promise<boolean> {
+  if (Platform.OS === "web") return Promise.resolve(window.confirm(t("admin.suspendConfirm")));
+  return new Promise((resolve) =>
+    Alert.alert(t("admin.suspendConfirm"), undefined, [
+      { text: t("admin.cancel"), style: "cancel", onPress: () => resolve(false) },
+      { text: t("admin.suspend"), style: "destructive", onPress: () => resolve(true) },
+    ]),
+  );
+}
 
 function duration(ms: number): string {
   const minutes = Math.max(1, Math.round(ms / 60_000));
@@ -100,20 +110,24 @@ export default function AdminPhotos() {
 function ReviewCard({ item, now, onDone }: { item: Item; now: number; onDone: () => void }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<(typeof REASONS)[number] | null>(null);
-  const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
+  const [busy, setBusy] = useState<"approve" | "reject" | "suspend" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const waited = now - new Date(item.queued_at).getTime();
   const limit = slaHours(item.priority) * 3_600_000;
   const overdue = waited > limit;
+  const minor = item.labels.includes("possible_minor");
 
-  async function decide(approve: boolean) {
-    setBusy(approve ? "approve" : "reject");
+  async function decide(action: "approve" | "reject" | "suspend") {
+    if (action === "suspend" && !(await confirmSuspend())) return;
+    setBusy(action);
     setError(null);
+    // 계정 정지는 사유를 DB 가 'policy' 로 고정하고 제재 이력(suspend_pending_review)을 남긴다
     const { error: e } = await supabase.rpc("admin_decide_photo", {
       p_queue_id: item.queue_id,
-      p_approve: approve,
-      ...(approve ? {} : { p_reason: reason ?? "policy" }),
+      p_approve: action === "approve",
+      ...(action === "reject" ? { p_reason: reason ?? "policy" } : {}),
+      ...(action === "suspend" ? { p_suspend_user: true } : {}),
     });
     setBusy(null);
     if (e) return setError(tf("admin.failed", { msg: e.message }));
@@ -183,8 +197,20 @@ function ReviewCard({ item, now, onDone }: { item: Item; now: number; onDone: ()
               variant="danger"
               disabled={!reason}
               loading={busy === "reject"}
-              onPress={() => void decide(false)}
+              onPress={() => void decide("reject")}
               style={{ flex: 1 }}
+            />
+          </View>
+          {/* 미성년으로 판단될 때: 사진 반려 + 계정 정지(본인인증 재확인 전까지) */}
+          <View style={[styles.suspendBox, minor && styles.suspendBoxUrgent]}>
+            <Text style={type.small}>{t("admin.suspendNote")}</Text>
+            <Button
+              label={t("admin.suspend")}
+              size="sm"
+              variant={minor ? "danger" : "outline"}
+              loading={busy === "suspend"}
+              disabled={busy !== null && busy !== "suspend"}
+              onPress={() => void decide("suspend")}
             />
           </View>
         </View>
@@ -197,7 +223,7 @@ function ReviewCard({ item, now, onDone }: { item: Item; now: number; onDone: ()
             variant="primary"
             icon="check"
             loading={busy === "approve"}
-            onPress={() => void decide(true)}
+            onPress={() => void decide("approve")}
             style={{ flex: 1 }}
           />
         </View>
@@ -230,5 +256,7 @@ const styles = StyleSheet.create({
   refs: { flexDirection: "row", gap: 6 },
   ref: { width: 48, height: 64, borderRadius: radius.sm, backgroundColor: colors.sand },
   actions: { flexDirection: "row", gap: space.sm },
+  suspendBox: { gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.sand },
+  suspendBoxUrgent: { borderWidth: 1, borderColor: colors.danger },
   error: { marginTop: space.sm, fontSize: 13, color: colors.danger },
 });
