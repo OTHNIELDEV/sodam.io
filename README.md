@@ -116,6 +116,15 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 - 수사기관 보존 요청이 오면 삭제를 미룬다: `update public.account_purges set legal_hold_until = '<보존 기한>' where user_id = '<user_id>';`
 - 30일 안에 해제된 계정은 지우지 않는다.
 
+## iOS 시뮬레이터 (Mac)
+
+Apple 개발자 계정 없이 볼 수 있다. EAS 프로젝트 `@sangsoolee/sodam`, 빌드 설정은 `apps/mobile/eas.json`.
+
+- **클라우드 빌드(권장)**: `cd apps/mobile && npx eas-cli@latest build -p ios --profile simulator` → 끝나면 나오는 링크에서 `.tar.gz` 를 받아 풀고, `.app` 을 시뮬레이터 창에 끌어다 놓는다.
+  - 값은 EAS 환경 변수 `preview` 에서 가져온다: `EXPO_PUBLIC_SUPABASE_URL`·`EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`(테스트 브랜치, 등록됨), `EXPO_PUBLIC_TEST_PASSWORD`(테스트 로그인 버튼용 — expo.dev → 프로젝트 → Environment variables 에서 Sensitive 로 직접 입력)
+  - `production` 환경에는 테스트 비밀번호를 넣지 않는다.
+- **Mac 에서 직접**: `apps/mobile/.env` 에 위 세 값을 넣고 `npx expo start --ios`(Expo Go) 또는 `npx expo run:ios`(Xcode 빌드, CocoaPods 필요).
+
 ## 웹 테스트 빌드 (Supabase 브랜치)
 
 운영 DB 와 분리된 Supabase 브랜치(`web-test`)에 시드를 넣고, Expo 웹 빌드를 별도 Vercel 프로젝트로 띄운다. 빌드 설정은 `apps/mobile/vercel.json`.
@@ -182,4 +191,4 @@ Vault(Dashboard → Integrations → Vault): `sodam_ops_alert_webhook_url` = Sla
 2. Vault 에 `sodam_project_url`(프로젝트 URL)·`sodam_db_webhook_secret`(임의값) 등록 — 없으면 번역 트리거는 아무것도 보내지 않는다
 3. `supabase functions deploy` (verify_jwt 는 `supabase/config.toml` 기준) → 위 시크릿 입력
 4. Vercel: 루트 `apps/web`, Node 22, `SUPABASE_URL`·`SUPABASE_PUBLISHABLE_KEY`·`NEXT_PUBLIC_SITE_URL`
-5. EAS: `npx eas-cli@latest build --profile development`
+5. EAS: 프로필은 `apps/mobile/eas.json`(simulator·development·preview·production), 환경 변수는 EAS 환경별로 등록 → `npx eas-cli@latest build --profile development`
