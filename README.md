@@ -183,6 +183,11 @@ Supabase Dashboard → Edge Functions → Secrets:
 
 Vault(Dashboard → Integrations → Vault): `sodam_ops_alert_webhook_url` = Slack Incoming Webhook URL — 없으면 긴급 검수 알림이 가지 않는다.
 
+Auth 이메일 (운영·테스트 브랜치 각각, 대시보드에서): 앱은 메일의 **6자리 코드**를 입력받는다. 원격 프로젝트는 `config.toml` 의 템플릿을 쓰지 않으므로
+- Authentication → Emails → **Magic Link** 와 **Confirm signup** 본문을 `supabase/templates/otp.html` 내용(`{{ .Token }}` 포함)으로 바꾼다 — 기본 템플릿은 링크만 보내서 앱에서 로그인할 수 없다
+- 같은 화면에서 OTP 길이 6자리 확인(앱 입력칸이 6자리)
+- Authentication → URL Configuration → Site URL 을 `localhost:3000` 대신 실제 주소로 (테스트: `https://sodam-app-test.vercel.app`)
+
 그 밖: Auth → URL Configuration 에 앱 딥링크 `sodam://` 추가, 이메일 OTP 발송용 SMTP 설정, 커스텀 도메인 연결 후 Vercel `NEXT_PUBLIC_SITE_URL` 교체.
 
 ### 새 환경을 처음부터 만들 때
