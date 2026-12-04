@@ -430,4 +430,30 @@ begin
   raise notice 'ok: bio edits capped at 10/day for the owner, server edits exempt';
 end $$;
 
+-- ---------------------------------------------------------------- 미디어 정리: 참조 판정은 서버 전용, 사진·신고 증거는 남긴다
+insert into public.reports (reporter_id, target_id, reason, snapshot)
+values ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222', 'scam',
+        '{"messages": [{"media_key": "chat_image/22222222-2222-2222-2222-222222222222/evidence.jpg"}]}');
+do $$
+declare refs text[];
+begin
+  select array_agg(k order by k) into refs from public.referenced_media_keys(array[
+    'photo/11111111-1111-1111-1111-111111111111/a.jpg',                 -- 사진 행 있음
+    'chat_image/22222222-2222-2222-2222-222222222222/evidence.jpg',     -- 신고 증거로만 남음
+    'photo/11111111-1111-1111-1111-111111111111/orphan.jpg'             -- 행 없음 → 정리 대상
+  ]) as k;
+  if refs is distinct from array['chat_image/22222222-2222-2222-2222-222222222222/evidence.jpg',
+                                 'photo/11111111-1111-1111-1111-111111111111/a.jpg'] then
+    raise exception 'FAIL: referenced keys %', refs;
+  end if;
+  begin
+    set local role authenticated;
+    perform public.referenced_media_keys(array['x']);
+    raise exception 'FAIL: client can probe media keys';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  raise notice 'ok: cleanup keeps photo rows and report evidence, check is server-only';
+end $$;
+
 \echo 'ALL RLS SMOKE TESTS PASSED'

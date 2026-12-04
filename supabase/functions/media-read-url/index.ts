@@ -2,7 +2,8 @@
  * media-read-url — 프로필 사진 열람용 서명 URL 발급 (제안서 6장: 서명 URL로만 접근)
  *   요청자의 JWT 로 photos 를 읽으므로 RLS 가 그대로 적용된다:
  *   본인 사진 전부 / 남의 사진은 검수 통과 + 공개 + 서로 인증 + 차단 아님 일 때만 서명한다.
- *   요청: { user_ids: uuid[] (최대 50) } → 응답: { photos: { [user_id]: url[] (position 순) }, expiresIn }
+ *   요청: { user_ids: uuid[] (최대 50) }
+ *   응답: { photos: { [user_id]: url[] }, items: { [user_id]: { key, url }[] }, expiresIn } — 둘 다 position 순
  */
 import { createClient } from "@supabase/supabase-js";
 import { requireEnv } from "../_shared/env.ts";
@@ -40,11 +41,14 @@ Deno.serve(async (req) => {
 
     const urls = await signedReadUrls(data.map((r) => r.r2_key), EXPIRES_IN);
     const photos: Record<string, string[]> = {};
+    const items: Record<string, { key: string; url: string }[]> = {};
     data.forEach((row, i) => {
       const url = urls[i];
-      if (url) (photos[row.user_id] ??= []).push(url);
+      if (!url) return;
+      (photos[row.user_id] ??= []).push(url);
+      (items[row.user_id] ??= []).push({ key: row.r2_key, url });
     });
-    return json({ photos, expiresIn: EXPIRES_IN });
+    return json({ photos, items, expiresIn: EXPIRES_IN });
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message }, e.status);
     console.error(e);

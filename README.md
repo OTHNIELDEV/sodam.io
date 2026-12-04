@@ -84,6 +84,8 @@ cp supabase/functions/.env.example supabase/functions/.env && supabase functions
 
 **프로필 사진**: 시드 7명은 `supabase/seed-media/photo/<user_id>/1.jpg` (AI 생성 가상 인물)를 쓴다. `supabase start` 가 비공개 버킷 `media` 에 올리고, 앱은 `media-read-url` 함수가 RLS 로 거른 서명 URL(1시간)만 받는다. 운영은 `R2_*` 비밀이 있으면 같은 키로 R2 에 서명한다. 운영 DB 에는 테스트 계정·사진을 넣지 않는다.
 
+**사진 올리기·정리**: 앱 '나' 탭의 사진 칸(최대 6장, 맨 앞이 대표)에서 고르면 가로 1080px JPEG 로 다시 인코딩(촬영 위치 등 EXIF 제거)한 뒤 `media-upload-url` 의 서명 URL 로 올리고 `photos` 행을 검수 대기(`pending`)로 만든다. 검수 통과 전에는 본인에게만 보인다. 행을 만들지 못했거나 지운 사진·탈퇴 계정의 파일은 `media-cleanup` 이 매일 04:00 KST 에 지운다(24시간 유예, 신고 증거로 남은 파일은 보존). 수동 점검: 같은 비밀 헤더로 `{"dryRun": true}` 를 보내면 지우지 않고 대상 수만 돌려준다.
+
 ## 웹 테스트 빌드 (Supabase 브랜치)
 
 운영 DB 와 분리된 Supabase 브랜치(`web-test`)에 시드를 넣고, Expo 웹 빌드를 별도 Vercel 프로젝트로 띄운다. 빌드 설정은 `apps/mobile/vercel.json`.
@@ -134,10 +136,10 @@ Supabase Dashboard → Edge Functions → Secrets:
 | 시크릿 | 값 | 없으면 |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | Claude API 키 | 번역·안전 판정 실패 (원문 대화는 정상) |
-| `DB_WEBHOOK_SECRET` | Vault `sodam_db_webhook_secret` 값 복사 (Dashboard → Integrations → Vault) | 번역 호출이 401 |
+| `DB_WEBHOOK_SECRET` | Vault `sodam_db_webhook_secret` 값 복사 (Dashboard → Integrations → Vault) | 번역 호출이 401, 미디어 정리가 503 |
 | `IDENTITY_HASH_KEY` | 32바이트 이상 임의값. **한 번 정하면 교체 금지** | 본인인증 불가 |
 | `REVENUECAT_WEBHOOK_SECRET` | RevenueCat 웹훅 Authorization 값과 동일 | 결제 반영 불가 |
-| `R2_ACCOUNT_ID`·`R2_ACCESS_KEY_ID`·`R2_SECRET_ACCESS_KEY`·`R2_BUCKET` | Cloudflare R2 | 사진 업로드 불가 |
+| `R2_ACCOUNT_ID`·`R2_ACCESS_KEY_ID`·`R2_SECRET_ACCESS_KEY`·`R2_BUCKET` | Cloudflare R2 (버킷 비공개, 토큰은 그 버킷만 Object Read & Write) | Supabase Storage `media` 버킷을 찾다가 사진 업로드·열람 실패 |
 | `IDENTITY_PROVIDER` | 사업자 계약 후 `kr_pass`·`vn_ekyc` (원격에서 `mock` 은 거부됨) | 본인인증 불가 |
 
 그 밖: Auth → URL Configuration 에 앱 딥링크 `sodam://` 추가, 이메일 OTP 발송용 SMTP 설정, 커스텀 도메인 연결 후 Vercel `NEXT_PUBLIC_SITE_URL` 교체.

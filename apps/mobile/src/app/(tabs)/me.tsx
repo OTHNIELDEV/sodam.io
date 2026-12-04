@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Alert, StyleSheet, Switch, Text, View } from "react-native";
 import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
+import { PhotoEditor } from "@/components/photo-editor";
 import { ageOf } from "@/components/profile-card";
 import { Button, Pill, Screen, SectionLabel } from "@/components/ui";
 import { countryName, formatKrw, locale, t, tf, type StringKey } from "@/lib/i18n";
@@ -67,6 +68,8 @@ export default function Me() {
           </View>
         </View>
       ) : null}
+
+      {profile ? <PhotoEditor userId={profile.user_id} /> : null}
 
       {ent ? (
         <View style={styles.planCard}>
